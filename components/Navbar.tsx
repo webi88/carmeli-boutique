@@ -58,11 +58,7 @@ export default function Navbar() {
   const count = isMounted ? itemCount() : 0;
   const pathname = usePathname();
   const isHome = pathname === "/";
-  // White text on home (before scroll), charcoal elsewhere or after scroll
-  // Before mount, default to white on home to avoid flash
-  const textColor = !isMounted
-    ? (isHome ? "#fff" : "var(--color-charcoal)")
-    : (scrolled || !isHome ? "var(--color-charcoal)" : "#fff");
+  const textColor = scrolled || !isHome ? "var(--color-charcoal)" : "#fff";
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +73,9 @@ export default function Navbar() {
   return (
     <>
       <header
-        className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
+        data-home={isHome ? "true" : undefined}
+        data-scrolled={scrolled ? "true" : undefined}
+        className={`carmeli-navbar fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
           scrolled
             ? "bg-[var(--color-cream)]/95 backdrop-blur-md shadow-sm border-b border-[var(--color-stone-100)]"
             : "bg-transparent"
