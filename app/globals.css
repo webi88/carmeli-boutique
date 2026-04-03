@@ -149,8 +149,14 @@ button, input, textarea, select {
 .carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) {
   color: #fff !important;
 }
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) a,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) span,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) button {
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > div > nav > li > a,
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > div > nav > li > span,
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > .flex-none button,
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > .flex-none a {
   color: #fff !important;
+}
+/* Keep dropdown text dark */
+.carmeli-navbar[data-home="true"] ul li a,
+.carmeli-navbar[data-home="true"] ul li {
+  color: #1C1917 !important;
 }
