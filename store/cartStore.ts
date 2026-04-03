@@ -1,0 +1,139 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  Carmeli — Zustand Cart Store
+//  Manages: cart items, VIP code, drawer visibility, drawer view, shipping & total logic.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { CartItem, Product, Size } from "@/lib/types";
+
+const VIP_CODE = "PROBADOR";
+const VIP_DEPOSIT_AMOUNT = 300; // MXN
+const SHIPPING_FLAT = 150;       // MXN
+const FREE_SHIPPING_THRESHOLD = 3000; // MXN
+
+type DrawerView = "cart" | "checkout";
+
+interface CartState {
+  // ── Data ──────────────────────────────────────────────────────────────────
+  items: CartItem[];
+  vipCode: string;
+  isOpen: boolean;
+  drawerView: DrawerView;
+
+  // ── Computed helpers ────────────────────────────────────────────────────────
+  subtotal: () => number;
+  shipping: () => number;
+  total: () => number;
+  isVip: () => boolean;
+  itemCount: () => number;
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  addItem: (product: Product, size: Size) => void;
+  removeItem: (productId: string, size: Size) => void;
+  updateQuantity: (productId: string, size: Size, quantity: number) => void;
+  setVipCode: (code: string) => void;
+  clearCart: () => void;
+  openCart: () => void;
+  closeCart: () => void;
+  setDrawerView: (view: DrawerView) => void;
+  /** Add item to cart, open drawer, and immediately jump to checkout view */
+  openCartAtCheckout: (product: Product, size: Size) => void;
+}
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+      vipCode: "",
+      isOpen: false,
+      drawerView: "cart",
+
+      // ── Computed ────────────────────────────────────────────────────────────
+      subtotal: () =>
+        get().items.reduce(
+          (sum, item) => sum + item.product.price * item.quantity,
+          0
+        ),
+
+      shipping: () => {
+        const sub = get().subtotal();
+        return sub >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT;
+      },
+
+      total: () => {
+        if (get().isVip()) return VIP_DEPOSIT_AMOUNT;
+        return get().subtotal() + get().shipping();
+      },
+
+      isVip: () =>
+        get().vipCode.trim().toUpperCase() === VIP_CODE,
+
+      itemCount: () =>
+        get().items.reduce((sum, item) => sum + item.quantity, 0),
+
+      // ── Actions ─────────────────────────────────────────────────────────────
+      addItem: (product, size) => {
+        set((state) => {
+          const existing = state.items.find(
+            (i) => i.product.id === product.id && i.size === size
+          );
+          if (existing) {
+            return {
+              items: state.items.map((i) =>
+                i.product.id === product.id && i.size === size
+                  ? { ...i, quantity: i.quantity + 1 }
+                  : i
+              ),
+            };
+          }
+          return { items: [...state.items, { product, size, quantity: 1 }] };
+        });
+      },
+
+      removeItem: (productId, size) => {
+        set((state) => ({
+          items: state.items.filter(
+            (i) => !(i.product.id === productId && i.size === size)
+          ),
+        }));
+      },
+
+      updateQuantity: (productId, size, quantity) => {
+        if (quantity <= 0) {
+          get().removeItem(productId, size);
+          return;
+        }
+        set((state) => ({
+          items: state.items.map((i) =>
+            i.product.id === productId && i.size === size
+              ? { ...i, quantity }
+              : i
+          ),
+        }));
+      },
+
+      setVipCode: (code) => set({ vipCode: code }),
+
+      clearCart: () => set({ items: [], vipCode: "" }),
+
+      openCart: () => set({ isOpen: true, drawerView: "cart" }),
+      closeCart: () => set({ isOpen: false }),
+      setDrawerView: (view) => set({ drawerView: view }),
+
+      /** Comprar Ahora: add item, open drawer, jump directly to checkout */
+      openCartAtCheckout: (product, size) => {
+        get().addItem(product, size);
+        set({ isOpen: true, drawerView: "checkout" });
+      },
+    }),
+    {
+      name: "carmeli-cart",
+      // Only persist items and vipCode — not UI state
+      partialize: (state) => ({
+        items: state.items,
+        vipCode: state.vipCode,
+      }),
+    }
+  )
+);

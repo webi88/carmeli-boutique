@@ -1,0 +1,84 @@
+'use client';
+
+import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
+
+// Inicializar UNA sola vez, con locale correcto
+const PUBLIC_KEY = process.env.NEXT_PUBLIC_MP_PUBLIC_KEY ?? '';
+if (PUBLIC_KEY) {
+  initMercadoPago(PUBLIC_KEY, { locale: 'es-MX' });
+}
+
+interface MercadoPagoWrapperProps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  initialization: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onSubmit: (data: any) => Promise<void>;
+}
+
+export default function MercadoPagoWrapper({ initialization, onSubmit }: MercadoPagoWrapperProps) {
+  if (!PUBLIC_KEY) {
+    return (
+      <div className="p-4 text-center border border-red-200 rounded-lg bg-red-50">
+        <p className="text-sm text-red-600">
+          ⚠️ MercadoPago no está configurado.<br />
+          <span className="text-xs">Agrega NEXT_PUBLIC_MP_PUBLIC_KEY en .env.local</span>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    /*
+     * touch-action: manipulation fixes iOS issue where iframe inputs
+     * do not receive keyboard focus inside position:fixed containers.
+     * The div wrapper ensures no transform/overflow clipping happens.
+     */
+    <div
+      className="w-full mp-brick-wrapper"
+      style={{
+        touchAction: 'manipulation',
+        WebkitTransform: 'translateZ(0)',
+        isolation: 'isolate',
+      }}
+    >
+      {/* Inline CSS override: oculta título duplicado del Brick, aplica tipografía */}
+      <style>{`
+        .mp-brick-wrapper h2,
+        .mp-brick-wrapper [class*="header-title"],
+        .mp-brick-wrapper [class*="title--"],
+        .mp-brick-wrapper [class*="PaymentType__title"],
+        .mp-brick-wrapper [data-testid="header-title"] { display: none !important; }
+        .mp-brick-wrapper label {
+          text-transform: capitalize !important;
+          font-family: var(--font-sans), system-ui, sans-serif !important;
+          letter-spacing: 0.02em !important;
+        }
+        .mp-brick-wrapper input {
+          font-family: var(--font-sans), system-ui, sans-serif !important;
+          touch-action: manipulation !important;
+          -webkit-user-select: text !important;
+          user-select: text !important;
+        }
+      `}</style>
+      <Payment
+        initialization={initialization}
+        onSubmit={onSubmit}
+        customization={{
+          paymentMethods: {
+            creditCard: 'all',
+            debitCard: 'all',
+            ticket: 'all',
+            bankTransfer: 'all',
+            maxInstallments: 12,
+          },
+          visual: {
+            style: { theme: 'flat' },
+            // Hide fields already collected in our form
+            hideFormTitle: true,
+            hidePaymentButton: false,
+          },
+        }}
+      />
+    </div>
+  );
+}

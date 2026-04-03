@@ -1,0 +1,412 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Minus, Plus, Trash2, ShoppingBag, Tag, ArrowLeft, Mail, Phone, CreditCard, CheckCircle2 } from "lucide-react";
+import Image from "next/image";
+import { useCartStore } from "@/store/cartStore";
+import type { CartItem } from "@/lib/types";
+import AddressAutocomplete from '@/components/AddressAutocomplete';
+
+// ── MercadoPagoWrapper loaded client-side only (prevents SSR hydration error) ───
+const MercadoPagoWrapper = dynamic(() => import('@/components/MercadoPagoWrapper'), { ssr: false });
+
+const fmt = (n: number) =>
+  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0 }).format(n);
+
+interface ShippingData {
+  name: string; email: string; phone: string;
+  address: string; interior: string; referencias: string;
+  city: string; state: string; zip: string;
+}
+const EMPTY_SHIPPING: ShippingData = { name: "", email: "", phone: "", address: "", interior: "", referencias: "", city: "", state: "", zip: "" };
+
+export default function CartDrawer() {
+  const router = useRouter();
+  const {
+    items, vipCode, isOpen, drawerView,
+    subtotal, shipping, total, isVip,
+    removeItem, updateQuantity, setVipCode, closeCart, setDrawerView, clearCart,
+  } = useCartStore();
+
+  const [promoCode, setPromoCode] = useState(vipCode ?? "");
+  const [shippingData, setShippingData] = useState<ShippingData>(EMPTY_SHIPPING);
+  const [addressSelected, setAddressSelected] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showBrick, setShowBrick] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  const handleApplyCode = () => { setVipCode(promoCode); };
+  const vipActive = isVip();
+  const subtotalVal = subtotal();
+  const shippingVal = shipping();
+  
+  const finalTotal = promoCode === 'PROBADOR' ? 300 : subtotalVal + shippingVal;
+
+  const validateForm = (): boolean => {
+    if (!shippingData.name.trim()) { setFormError("Por favor ingresa tu nombre."); return false; }
+    if (!shippingData.email.trim() || !/\S+@\S+\.\S+/.test(shippingData.email)) { setFormError("Correo electrónico inválido."); return false; }
+    if (!shippingData.phone.trim()) { setFormError("Por favor ingresa tu teléfono."); return false; }
+    if (!addressSelected || !shippingData.address.trim()) { setFormError("Selecciona una dirección de las sugerencias."); return false; }
+    setFormError(null);
+    return true;
+  };
+
+  const handleGoToPayment = () => {
+    if (!validateForm()) return;
+    setShowBrick(true);
+  };
+
+  const handleClose = () => {
+    closeCart();
+    setTimeout(() => { setDrawerView("cart"); setShowBrick(false); setFormError(null); setError(null); setAddressSelected(false); setShippingData(EMPTY_SHIPPING); }, 400);
+  };
+
+  const InputCls = "w-full border border-[var(--color-stone-200)] rounded-md px-3 py-2.5 text-sm font-sans bg-transparent text-[var(--color-charcoal)] placeholder:text-[var(--color-stone-400)] focus:outline-none focus:border-[var(--color-gold)] transition-colors";
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop */}
+          <motion.div ref={overlayRef} key="backdrop"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-50 bg-[var(--color-charcoal)]/40 backdrop-blur-sm"
+            onClick={handleClose} />
+
+          {/* Drawer panel */}
+          <motion.aside key="drawer"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-[var(--color-cream)] shadow-2xl flex flex-col rounded-l-2xl"
+            style={{ WebkitOverflowScrolling: 'touch', willChange: 'auto' }}>
+
+            {/* ── Header ── */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--color-stone-100)] flex-shrink-0">
+              <div className="flex items-center gap-2">
+                {drawerView === "checkout" ? (
+                  <button onClick={() => { setDrawerView("cart"); setShowBrick(false); }}
+                    className="cursor-pointer flex items-center gap-1.5 text-[var(--color-stone-600)] hover:text-[var(--color-charcoal)] transition-colors">
+                    <ArrowLeft size={14} strokeWidth={1.5} />
+                    <span className="font-sans text-[10px] tracking-[0.2em] uppercase">Carrito</span>
+                  </button>
+                ) : (
+                  <>
+                    <ShoppingBag size={18} strokeWidth={1.5} className="text-[var(--color-charcoal)]" />
+                    <h2 className="font-serif text-xl text-[var(--color-charcoal)]">Tu carrito</h2>
+                  </>
+                )}
+              </div>
+              <button onClick={handleClose} aria-label="Cerrar carrito"
+                className="cursor-pointer p-2 rounded-lg text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors">
+                <X size={20} strokeWidth={1.5} />
+              </button>
+            </div>
+
+            {/* ═══════════════ CART VIEW ═══════════════ */}
+            {drawerView === "cart" && (
+              <>
+                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+                  <AnimatePresence initial={false}>
+                    {items.length === 0 ? (
+                      <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                        className="flex flex-col items-center justify-center h-48 gap-3 text-[var(--color-stone-400)]">
+                        <ShoppingBag size={36} strokeWidth={1} />
+                        <p className="font-sans text-sm tracking-wide">Tu carrito está vacío</p>
+                      </motion.div>
+                    ) : (
+                      items.map((item: CartItem) => (
+                        <motion.div key={`${item.product.id}-${item.size}`}
+                          initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
+                          transition={{ duration: 0.25 }}
+                          className="flex gap-4 pb-5 border-b border-[var(--color-stone-100)] last:border-0">
+                          {/* Thumbnail */}
+                          <div className="relative w-20 h-28 flex-shrink-0 bg-[var(--color-stone-100)] overflow-hidden rounded-lg">
+                            {item.product.images[0] && (
+                              <Image src={item.product.images[0]} alt={item.product.name} fill className="object-cover" sizes="80px" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-serif text-sm text-[var(--color-charcoal)] leading-snug">{item.product.name}</h3>
+                            <p className="text-[11px] text-[var(--color-stone-400)] font-sans tracking-[0.15em] uppercase mt-0.5">Talla {item.size}</p>
+                            <p className="font-sans text-sm text-[var(--color-stone-600)] mt-1">{fmt(item.product.price)}</p>
+                            {/* Quantity controls */}
+                            <div className="flex items-center gap-3 mt-3">
+                              <button onClick={() => updateQuantity(item.product.id, item.size, item.quantity - 1)}
+                                className="cursor-pointer w-7 h-7 flex items-center justify-center border border-[var(--color-stone-200)] rounded-md text-[var(--color-charcoal)] hover:border-[var(--color-charcoal)] transition-colors" aria-label="Reducir">
+                                <Minus size={12} />
+                              </button>
+                              <span className="font-sans text-sm w-4 text-center">{item.quantity}</span>
+                              <button onClick={() => updateQuantity(item.product.id, item.size, item.quantity + 1)}
+                                className="cursor-pointer w-7 h-7 flex items-center justify-center border border-[var(--color-stone-200)] rounded-md text-[var(--color-charcoal)] hover:border-[var(--color-charcoal)] transition-colors" aria-label="Aumentar">
+                                <Plus size={12} />
+                              </button>
+                              <button onClick={() => removeItem(item.product.id, item.size)}
+                                className="cursor-pointer ml-auto p-1.5 rounded-md text-[var(--color-stone-400)] hover:text-red-500 transition-colors" aria-label="Eliminar">
+                                <Trash2 size={14} strokeWidth={1.5} />
+                              </button>
+                            </div>
+                          </div>
+                        </motion.div>
+                      ))
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {items.length > 0 && (
+                  <div className="border-t border-[var(--color-stone-100)] px-6 py-5 space-y-4 flex-shrink-0">
+                    {/* Promo / VIP code */}
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-1.5 text-[10px] font-sans tracking-[0.2em] uppercase text-[var(--color-stone-600)]">
+                        <Tag size={12} /> Código promo / VIP
+                      </label>
+                      <div className="flex gap-2">
+                        <input type="text" value={promoCode}
+                          onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                          placeholder="Código promocional o VIP"
+                          className="flex-1 border border-[var(--color-stone-200)] rounded-md px-3 py-2 text-xs font-sans tracking-widest bg-transparent text-[var(--color-charcoal)] placeholder:text-[var(--color-stone-400)] focus:outline-none focus:border-[var(--color-gold)] transition-colors" />
+                        <button onClick={handleApplyCode}
+                          className="cursor-pointer px-4 py-2 rounded-md bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.15em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
+                          Aplicar
+                        </button>
+                      </div>
+                      {/* $300 message ONLY shown when PROBADOR is active */}
+                      {promoCode === 'PROBADOR' && <p>Se cobran $300 por Probador a domicilio. Si tu compra supera $2,000 se reembolsarán.</p>}
+                    </div>
+
+                    {/* Price summary */}
+                    <div className="space-y-2 pt-1">
+                      <div className="flex justify-between text-xs font-sans text-[var(--color-stone-600)]">
+                        <span>Subtotal</span><span>{fmt(subtotalVal)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs font-sans text-[var(--color-stone-600)]">
+                        <span>Envío estándar</span>
+                        <span className={shippingVal === 0 ? "text-green-600" : ""}>
+                          {shippingVal === 0 ? "Gratis 🎉" : fmt(shippingVal)}
+                        </span>
+                      </div>
+                      {subtotalVal < 3000 && (
+                        <p className="text-[10px] text-[var(--color-stone-400)] font-sans">
+                          Agrega {fmt(3000 - subtotalVal)} más para envío gratis
+                        </p>
+                      )}
+                      <div className="flex justify-between pt-2 border-t border-[var(--color-stone-100)]">
+                        <span className="font-serif text-base text-[var(--color-charcoal)]">Total</span>
+                        <span className="font-serif text-base text-[var(--color-charcoal)]">{fmt(finalTotal)}</span>
+                      </div>
+                    </div>
+
+                    {/* Go to checkout → switches view */}
+                    <motion.button
+                      onClick={() => setDrawerView("checkout")}
+                      whileTap={{ scale: 0.98 }}
+                      className="cursor-pointer w-full py-3.5 rounded-xl bg-[var(--color-charcoal)] text-[var(--color-cream)] font-sans text-xs tracking-[0.25em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
+                      Ir a pagar →
+                    </motion.button>
+                    <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
+                      Pago seguro con MercadoPago
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ═══════════════ CHECKOUT VIEW ═══════════════ */}
+            {drawerView === "checkout" && (
+              <div className="flex-1 overflow-y-auto">
+                <div className="px-6 py-5 space-y-5">
+                  <p className="font-serif text-xl text-[var(--color-charcoal)]">Datos de envío</p>
+
+                  {/* Delivery time badge */}
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200">
+                    <span className="text-emerald-600 text-sm">📦</span>
+                    <p className="text-[11px] font-sans text-emerald-700 tracking-wide">
+                      Entrega estimada: <strong>3–5 días hábiles</strong>
+                    </p>
+                  </div>
+
+                  {/* Order mini-summary */}
+                  <div className="bg-[var(--color-stone-100)] rounded-lg px-4 py-3 space-y-1">
+                    {items.map((item) => (
+                      <div key={`${item.product.id}-${item.size}`} className="flex justify-between text-xs font-sans text-[var(--color-stone-600)]">
+                        <span>{item.product.name} · Talla {item.size} × {item.quantity}</span>
+                        <span>{fmt(item.product.price * item.quantity)}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between pt-2 border-t border-[var(--color-stone-200)] font-sans text-xs text-[var(--color-charcoal)] font-medium">
+                      <span>Total</span><span>{fmt(finalTotal)}</span>
+                    </div>
+                  </div>
+
+                  {/* Show MP Checkout Brick once form is validated */}
+                  {showBrick ? (
+                    /* key estable basado en total para evitar duplicados */
+                    <div key={`mp-brick-${finalTotal}`} style={{ touchAction: 'manipulation' }}>
+                      {error && <p className="text-xs text-red-500 font-sans mb-3">{error}</p>}
+                      {paying && (
+                        <div className="flex items-center justify-center gap-2 py-4 text-xs font-sans text-[var(--color-stone-400)]">
+                          <div className="w-4 h-4 border-2 border-[var(--color-gold)] border-t-transparent rounded-full animate-spin" />
+                          Procesando pago...
+                        </div>
+                      )}
+                      <MercadoPagoWrapper
+                        initialization={{
+                          amount: finalTotal,
+                          payer: { email: shippingData.email },
+                        }}
+                        onSubmit={async ({ formData }: any) => {
+                          if (paying) return;
+                          setPaying(true);
+                          setError(null);
+                          try {
+                            const res = await fetch("/api/process-payment", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                formData,
+                                items,
+                                address: {
+                                  fullName: shippingData.name,
+                                  email: shippingData.email,
+                                  phone: shippingData.phone,
+                                  street: shippingData.address,
+                                  interior: shippingData.interior,
+                                  referencias: shippingData.referencias,
+                                  city: shippingData.city,
+                                  state: shippingData.state,
+                                  zip: shippingData.zip,
+                                },
+                                total: finalTotal,
+                                vipCode: promoCode,
+                              }),
+                            });
+                            const data = await res.json();
+                            if (!res.ok) throw new Error(data.error ?? "Error al procesar el pago");
+                            const status = data.status as string;
+                            // First navigate, then clear to avoid re-renders causing duplicate bricks
+                            const destination = status === "pending"
+                              ? "/checkout/success?pendiente=1"
+                              : "/checkout/success";
+                            clearCart();
+                            handleClose();
+                            router.push(destination);
+                          } catch (err: any) {
+                            setError(err.message ?? "Error inesperado");
+                            setPaying(false);
+                          }
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      {/* Shipping form */}
+                      <div className="space-y-3">
+                        <input type="text" placeholder="Nombre completo"
+                          value={shippingData.name}
+                          onChange={(e) => setShippingData((d) => ({ ...d, name: e.target.value }))}
+                          className={InputCls} />
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="relative">
+                            <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-stone-400)] pointer-events-none" />
+                            <input type="email" placeholder="Correo electrónico"
+                              value={shippingData.email}
+                              onChange={(e) => setShippingData((d) => ({ ...d, email: e.target.value }))}
+                              className={`${InputCls} pl-8`} />
+                          </div>
+                          <div className="relative">
+                            <Phone size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-stone-400)] pointer-events-none" />
+                            <input type="tel" placeholder="Teléfono"
+                              value={shippingData.phone}
+                              onChange={(e) => setShippingData((d) => ({ ...d, phone: e.target.value }))}
+                              className={`${InputCls} pl-8`} />
+                          </div>
+                        </div>
+
+                        {/* Dirección con autocompletado */}
+                        <div className="relative">
+                          <AddressAutocomplete
+                            value={shippingData.address}
+                            onChange={(v) => {
+                              setShippingData((d) => ({ ...d, address: v }));
+                              setAddressSelected(false);
+                            }}
+                            onSelect={({ street, colonia, city, state, zip }) => {
+                              setShippingData((d) => ({
+                                ...d,
+                                address: [street, colonia].filter(Boolean).join(", "),
+                                city: city || d.city,
+                                state: state || d.state,
+                                zip: zip || d.zip,
+                              }));
+                              setAddressSelected(true);
+                            }}
+                            className={`${InputCls} ${addressSelected ? "border-green-500 pr-10" : ""}`}
+                            placeholder="Calle, número y colonia — ej: Insurgentes 123, Roma"
+                          />
+                          {addressSelected && (
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                              <CheckCircle2 size={15} className="text-green-500" />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Ciudad/Estado auto-poblados */}
+                        {addressSelected && (shippingData.city || shippingData.state) && (
+                          <p className="text-[11px] font-sans text-[var(--color-stone-500)] px-1">
+                            📍 {[shippingData.city, shippingData.state, shippingData.zip].filter(Boolean).join(", ")}
+                          </p>
+                        )}
+
+                        {/* Interior y Referencias */}
+                        <div className="grid grid-cols-2 gap-2">
+                          <input type="text" placeholder="Interior / Depto. (opcional)"
+                            value={shippingData.interior}
+                            onChange={(e) => setShippingData((d) => ({ ...d, interior: e.target.value }))}
+                            className={InputCls} />
+                          <input type="text" placeholder="Referencias (entre calles, color...)"
+                            value={shippingData.referencias}
+                            onChange={(e) => setShippingData((d) => ({ ...d, referencias: e.target.value }))}
+                            className={InputCls} />
+                        </div>
+                      </div>
+
+                      {formError && (
+                        <p className="text-xs text-red-500 font-sans">{formError}</p>
+                      )}
+
+                      <div className="flex items-start gap-2 text-xs font-sans text-[var(--color-stone-600)] bg-[var(--color-stone-100)] rounded-lg px-4 py-3">
+                        <CreditCard size={14} className="mt-0.5 shrink-0 text-[var(--color-stone-400)]" />
+                        <span>El pago se procesará de forma segura a través de <strong>Mercado Pago</strong>. Aceptamos tarjetas, OXXO y transferencias.</span>
+                      </div>
+
+                      {error && <p className="text-xs text-red-500 font-sans">{error}</p>}
+
+                      <motion.button
+                        onClick={handleGoToPayment}
+                        whileTap={{ scale: 0.98 }}
+                        className="cursor-pointer w-full py-3.5 rounded-xl bg-[var(--color-charcoal)] text-[var(--color-cream)] font-sans text-xs tracking-[0.25em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
+                        Confirmar y pagar →
+                      </motion.button>
+
+                      <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
+                        Pago seguro · Certificado SSL
+                      </p>
+                      {/* Espacio reservado para logo MercadoPago — subir imagen después */}
+                      <div className="flex justify-center mt-1 h-8" aria-label="Logo MercadoPago" />
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
