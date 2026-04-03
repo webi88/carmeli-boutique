@@ -46,6 +46,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
+    onScroll(); // Check immediately on mount
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -57,7 +58,11 @@ export default function Navbar() {
   const count = isMounted ? itemCount() : 0;
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const textColor = scrolled || !isHome ? "var(--color-charcoal)" : "#fff";
+  // White text on home (before scroll), charcoal elsewhere or after scroll
+  // Before mount, default to white on home to avoid flash
+  const textColor = !isMounted
+    ? (isHome ? "#fff" : "var(--color-charcoal)")
+    : (scrolled || !isHome ? "var(--color-charcoal)" : "#fff");
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
