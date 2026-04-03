@@ -10,11 +10,18 @@ import type { CartItem } from "@/lib/types";
 import type { ShippingAddress } from "@/store/checkoutStore";
 import { deductStock } from "@/lib/googleSheets";
 
-const client = new MercadoPagoConfig({
-  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN ?? "",
-  options: { timeout: 5000 },
-});
-const payment = new Payment(client);
+let _client: MercadoPagoConfig | null = null;
+let _payment: Payment | null = null;
+
+function getPayment(): Payment {
+  if (!_payment) {
+    const token = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    if (!token) throw new Error("MERCADOPAGO_ACCESS_TOKEN is not set");
+    _client = new MercadoPagoConfig({ accessToken: token, options: { timeout: 5000 } });
+    _payment = new Payment(_client);
+  }
+  return _payment;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -65,7 +72,7 @@ export async function POST(req: NextRequest) {
     };
 
     // ── Create payment ────────────────────────────────────────────────────
-    const result = await payment.create({ body: paymentPayload });
+    const result = await getPayment().create({ body: paymentPayload });
 
     if (result.status === "approved") {
       // Deduct stock from Google Sheets
