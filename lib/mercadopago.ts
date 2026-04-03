@@ -1,23 +1,32 @@
 // ─────────────────────────────────────────────────
-//  Carmeli — MercadoPago SDK Initialization
+//  Carmeli — MercadoPago SDK Initialization (Lazy)
 // ─────────────────────────────────────────────────
 
 import { MercadoPagoConfig } from "mercadopago";
 
-const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-
-if (!accessToken) {
-  // Warn at module load — don't crash at build time
-  console.warn("⚠️  MERCADOPAGO_ACCESS_TOKEN is not set. Payment routes will fail.");
-}
+let _client: MercadoPagoConfig | null = null;
 
 /**
- * Singleton MercadoPago config instance.
- * Import this wherever you need MP clients (Preference, Payment, etc.).
+ * Returns a MercadoPago config instance. Lazy-initialized to avoid
+ * crashing during Vercel build when env vars aren't available yet.
  */
-export const mpClient = new MercadoPagoConfig({
-  accessToken: accessToken ?? "",
-  options: {
-    timeout: 5000,
+export function getMpClient(): MercadoPagoConfig {
+  if (!_client) {
+    const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    if (!accessToken) {
+      throw new Error("MERCADOPAGO_ACCESS_TOKEN is not set");
+    }
+    _client = new MercadoPagoConfig({
+      accessToken,
+      options: { timeout: 5000 },
+    });
+  }
+  return _client;
+}
+
+// Keep backward-compatible export (lazy getter)
+export const mpClient = new Proxy({} as MercadoPagoConfig, {
+  get(_target, prop) {
+    return (getMpClient() as unknown as Record<string | symbol, unknown>)[prop];
   },
 });
