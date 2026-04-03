@@ -10,7 +10,15 @@ import { Resend } from "resend";
 import type { CartItem } from "@/lib/types";
 import type { ShippingAddress } from "@/store/checkoutStore";
 
-const resend = new Resend(process.env.RESEND_API_KEY ?? "");
+let _resend: Resend | null = null;
+function getResend(): Resend {
+  if (!_resend) {
+    const key = process.env.RESEND_API_KEY;
+    if (!key) throw new Error("RESEND_API_KEY is not set");
+    _resend = new Resend(key);
+  }
+  return _resend;
+}
 
 const ADMIN_EMAIL = "carmen@carmeli.mx";
 const FROM_EMAIL  = "Carmeli <hola@carmeli.mx>";
@@ -219,13 +227,13 @@ export async function POST(req: NextRequest) {
 
     // ── Send both emails concurrently ─────────────────────────────────────
     const [customerResult, adminResult] = await Promise.allSettled([
-      resend.emails.send({
+      getResend().emails.send({
         from: FROM_EMAIL,
         to: [address.email],
         subject: `🎀 Confirmación de compra Carmeli · #${paymentId}`,
         html: buildCustomerEmail({ address, items, total, paymentId, vipCode }),
       }),
-      resend.emails.send({
+      getResend().emails.send({
         from: FROM_EMAIL,
         to: [ADMIN_EMAIL],
         subject: `🛍️ Nuevo pedido · ${address.fullName} · ${fmt(total)} · #${paymentId}`,
