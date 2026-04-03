@@ -8,9 +8,9 @@ import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 // ── Configuración de video ──────────────────────────────────────────────────
-// Cuando tengas el video de Carmeli, pon la URL aquí:
-const HERO_VIDEO_URL = ""; // ej: "/videos/carmeli-hero.mp4" o URL de Cloudinary
-const HERO_POSTER = "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1800&q=85";
+// Video de Cloudinary con zoom para recortar marca de agua de los bordes
+const HERO_VIDEO_URL = "https://res.cloudinary.com/dsx1gi6mt/video/upload/c_fill,g_center,z_1.15,q_auto/v1775199137/Women_walking_towards_202604030051_cdr9o1.mp4";
+const HERO_POSTER = "https://res.cloudinary.com/dsx1gi6mt/video/upload/c_fill,g_center,z_1.15,q_auto,f_jpg,so_1/v1775199137/Women_walking_towards_202604030051_cdr9o1.jpg";
 
 export default function HeroSection() {
   const [query, setQuery] = useState("");
@@ -46,8 +46,8 @@ export default function HeroSection() {
             sizes="100vw"
           />
         )}
-        {/* Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/60" />
+        {/* Overlay — fondo oscuro para contraste con texto blanco */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-black/70" />
       </div>
 
       {/* Content */}

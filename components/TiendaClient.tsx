@@ -12,9 +12,9 @@ const CATEGORIES = [
   "Pantalones", "Vestidos", "Faldas", "Chalecos", "Mallones",
 ];
 
-const COLLECTIONS = ["Primavera 25", "Esenciales", "Noche", "Outlet", "Recomendados"];
+const COLLECTIONS = ["Otoño / Invierno", "Primavera / Verano", "Esenciales", "Recomendados"];
 
-const SIZES = ["S", "M", "L", "XL"];
+const SIZES = ["XS", "S", "M", "L", "LOV", "XL"];
 
 const COLORS: { label: string; hex: string }[] = [
   { label: "Negro",  hex: "#1a1a1a" },
@@ -50,9 +50,9 @@ export default function TiendaClient({ products }: TiendaClientProps) {
 
   const filtered = products.filter((p) => {
     const catOk   = !activeCategory   || p.category   === activeCategory;
-    const colOk   = !activeCollection || p.collection === activeCollection;
+    const colOk   = !activeCollection || p.collection.includes(activeCollection);
     const sizeOk  = !activeSize || (p.stock[activeSize as keyof typeof p.stock] ?? 0) > 0;
-    const colorOk = !activeColor || (p.colors ?? []).includes(activeColor);
+    const colorOk = !activeColor || (p.color ?? "").toLowerCase() === activeColor.toLowerCase();
     const term    = (inlineSearch || searchQuery).toLowerCase();
     const qOk     = !term || p.name.toLowerCase().includes(term) || p.category.toLowerCase().includes(term) || p.collection.toLowerCase().includes(term);
     return catOk && colOk && sizeOk && colorOk && qOk;
@@ -259,8 +259,8 @@ export default function TiendaClient({ products }: TiendaClientProps) {
           ) : (
             <motion.div layout className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-10">
               <AnimatePresence mode="popLayout">
-                {filtered.map((product) => (
-                  <motion.div key={product.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                {filtered.map((product, idx) => (
+                  <motion.div key={`${product.id}-${idx}`} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
                     <ProductCard product={product} />
                   </motion.div>
                 ))}

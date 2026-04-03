@@ -13,7 +13,7 @@ interface ProductGalleryClientProps {
   allProducts?: Product[]; // for cross-sell recommendations
 }
 
-const SIZES: Size[] = ["S", "M", "L", "XL"];
+const SIZES: Size[] = ["XS", "S", "M", "L", "LOV", "XL"];
 
 // Cross-sell categories for each product category
 const CROSS_SELL_MAP: Record<string, string[]> = {
@@ -174,7 +174,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             {/* SKU + Marca */}
             <div className="flex gap-4 mt-2">
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">CRM-{product.id.padStart(4,'0')}</span></span>
-              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">Carmeli</span></span>
+              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">{product.brand || 'Carmeli'}</span></span>
             </div>
           </div>
           <ProductFormSection
@@ -186,7 +186,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             handleAddToCart={handleAddToCart}
             handleBuyNow={handleBuyNow}
           />
-          <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} />
+          <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
           <CrossSellSection crossSell={crossSell} />
         </div>
       </div>
@@ -196,7 +196,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
         {/* Left — Image stack, scrolls with the page */}
         <div className="space-y-1 bg-[var(--color-stone-100)]">
           {images.map((img, i) => (
-            <div key={i} className={`relative aspect-[4/5] cursor-pointer transition-opacity duration-200 ${i !== selectedImage ? "opacity-60 hover:opacity-100" : ""}`} onClick={() => setSelectedImage(i)}>
+            <div key={i} className="relative aspect-[4/5]" onClick={() => setSelectedImage(i)}>
               <Image src={img} alt={`${product.name} ${i + 1}`} fill className="object-cover" sizes="50vw" priority={i === 0} />
             </div>
           ))}
@@ -214,7 +214,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             {/* SKU + Marca */}
             <div className="flex gap-5">
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">CRM-{product.id.padStart(4,'0')}</span></span>
-              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">Carmeli</span></span>
+              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">{product.brand || 'Carmeli'}</span></span>
             </div>
           </div>
           <ProductFormSection
@@ -243,7 +243,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             </div>
           </div>
 
-          <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} />
+          <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
 
           {/* Acompaña tu pedido — dentro del panel, después de los acordeones */}
           <CrossSellSection crossSell={crossSell} />
@@ -270,18 +270,24 @@ function ProductFormSection({
   const totalStock = Object.values(product.stock).reduce((a, b) => a + b, 0);
   const isFullyOutOfStock = totalStock === 0;
 
-  // Paleta de colores porte catégoría (conectar a Sheets después)
-  const CATEGORY_COLORS: Record<string, { name: string; hex: string }[]> = {
-    Blusas:     [{ name: "Blanco", hex: "#F5F0EB" }, { name: "Rosa palo", hex: "#E8C4B8" }, { name: "Vino", hex: "#7B2D3E" }],
-    Sweaters:   [{ name: "Camel", hex: "#C49A6C" }, { name: "Gris piedra", hex: "#9A9490" }, { name: "Terracota", hex: "#C1704A" }],
-    Sacos:      [{ name: "Marfil", hex: "#F0EAD6" }, { name: "Carbone", hex: "#2C2C2C" }, { name: "Stone", hex: "#A89F95" }],
-    Pantalones: [{ name: "Cremè", hex: "#EDE8E2" }, { name: "Negro", hex: "#1C1917" }, { name: "Camel", hex: "#C49A6C" }],
-    Vestidos:   [{ name: "Arena", hex: "#E8D5B0" }, { name: "Negro", hex: "#1C1917" }, { name: "Vino", hex: "#7B2D3E" }],
-    Faldas:     [{ name: "Vino", hex: "#7B2D3E" }, { name: "Hueso", hex: "#F5F0EB" }, { name: "Verde olivo", hex: "#6B6B3A" }],
-    default:    [{ name: "Natural", hex: "#D9D1C7" }, { name: "Negro", hex: "#1C1917" }, { name: "Dorado", hex: "#C9A96E" }],
+  // Mapa de nombre de color → hex (del Sheet viene el nombre)
+  const COLOR_HEX: Record<string, string> = {
+    Negro: "#1C1917", Blanco: "#F5F0EB", Azul: "#2C4A8C", "Azul Fuerte": "#1A3270",
+    Beige: "#D4B896", Gris: "#9A9490", Vino: "#7B2D3E", Rosa: "#E8A0B0",
+    "Rosa palo": "#E8C4B8", Camel: "#C49A6C", Crema: "#EDE8E2", Verde: "#3A6B4A",
+    "Verde olivo": "#6B6B3A", Terracota: "#C1704A", Nude: "#D4A990",
+    Rojo: "#C0392B", Mostaza: "#D4A017", Hueso: "#F0EAD6", Arena: "#E8D5B0",
+    Café: "#6F4E37", Morado: "#5B2C6F", Naranja: "#E67E22", Amarillo: "#F1C40F",
+    Marfil: "#F0EAD6", Coral: "#E8856E", "Azul cielo": "#87CEEB",
   };
-  const colors = CATEGORY_COLORS[product.category] ?? CATEGORY_COLORS.default;
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+
+  // Si el producto trae color del Sheet, úsalo como único swatch (preseleccionado)
+  const productColor = product.color?.trim();
+  const colors: { name: string; hex: string }[] = productColor
+    ? [{ name: productColor, hex: COLOR_HEX[productColor] ?? "#D9D1C7" }]
+    : []; // sin fallback — si no hay color en el Sheet, no muestra swatches
+
+  const [selectedColor, setSelectedColor] = useState<string | null>(productColor ?? null);
 
   return (
     <div className="space-y-5">
@@ -403,17 +409,22 @@ function ProductFormSection({
 }
 
 function AccordionBlock({
-  openAccordion, toggleAccordion, AccordionItem,
+  openAccordion, toggleAccordion, AccordionItem, description,
 }: {
   openAccordion: string | null;
   toggleAccordion: (id: "desc" | "ship" | "care") => void;
   AccordionItem: React.ComponentType<{ id: "desc" | "ship" | "care"; label: string; children: React.ReactNode }>;
+  description?: string;
 }) {
+  const descText = description && description.trim()
+    ? description
+    : "Pieza de colección confeccionada con materiales de primera calidad. Diseñada para la mujer moderna que valora el detalle y la elegancia en su día a día.";
+
   return (
     <div className="space-y-0 border-t border-[var(--color-stone-100)]">
       <AccordionItem id="desc" label="Descripción">
         <p className="text-[13px] font-sans text-[var(--color-stone-600)] leading-relaxed">
-          Pieza de colección confeccionada con materiales de primera calidad. Diseñada para la mujer moderna que valora el detalle y la elegancia en su día a día.
+          {descText}
         </p>
       </AccordionItem>
       <AccordionItem id="ship" label="Envío y devoluciones">

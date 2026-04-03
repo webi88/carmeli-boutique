@@ -2,18 +2,30 @@
 //  Carmeli — Shared TypeScript Interfaces
 // ─────────────────────────────────────────────
 
-export type Size = "S" | "M" | "L" | "XL";
+// Tallas disponibles — incluye LOV (Love Size) de las marcas del sheet
+export type Size = "XS" | "S" | "M" | "L" | "LOV" | "XL";
+
+export interface ProductVariant {
+  id: string;
+  color: string;
+  hex: string;
+  image: string;       // Primer imagen de esa variante
+}
 
 export interface Product {
-  id: string;
+  id: string;           // SKU si existe, si no NUM del sheet
   name: string;
-  price: number;          // MXN
-  originalPrice?: number; // Si hay descuento, precio original
-  category: string;
-  collection: string;
-  images: string[];       // [Image_1, Image_2, Image_3, Image_4] (Cloudinary URLs)
+  description?: string; // Columna D del sheet
+  brand?: string;       // Columna E: MARCA (Cielo, DOUBLE ZERO, HYFVE, etc.)
+  price: number;        // Precio final al público (con descuento aplicado si hay)
+  originalPrice?: number; // Precio tachado (cuando hay descuento > 0)
+  discount?: number;    // % de descuento (columna N)
+  category: string;     // Columna O: CATEGORÍA
+  collection: string;   // Columna P: COLECCIÓN
+  color?: string;       // Columna L: COLOR (nombre del color)
+  images: string[];     // [Q, R, S, T] — URLs de Cloudinary
   stock: Record<Size, number>;
-  colors?: string[];      // Colores disponibles en hex
+  variants?: ProductVariant[]; // Otros colores del mismo producto
 }
 
 export interface CartItem {

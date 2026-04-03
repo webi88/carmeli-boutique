@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import TiendaClient from "@/components/TiendaClient";
-import { getProducts } from "@/lib/googleSheets";
+import { getGroupedProducts } from "@/lib/googleSheets";
 import type { Product } from "@/lib/types";
 
 export const revalidate = 60;
@@ -30,7 +30,7 @@ const MOCK_PRODUCTS: Product[] = [
 
 async function getProductsWithFallback(): Promise<Product[]> {
   try {
-    const products = await getProducts();
+    const products = await getGroupedProducts();
     return products.length > 0 ? products : MOCK_PRODUCTS;
   } catch {
     return MOCK_PRODUCTS;

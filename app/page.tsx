@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import HeroSection from "@/components/HeroSection";
-import { getProducts } from "@/lib/googleSheets";
+import { getGroupedProducts } from "@/lib/googleSheets";
 import type { Product } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ const MOCK_PRODUCTS: Product[] = [
 
 async function getProductsWithFallback(): Promise<Product[]> {
   try {
-    const products = await getProducts();
+    const products = await getGroupedProducts();
     return products.length > 0 ? products : MOCK_PRODUCTS;
   } catch {
     return MOCK_PRODUCTS;

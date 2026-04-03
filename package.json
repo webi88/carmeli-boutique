@@ -12,7 +12,6 @@
     "@mercadopago/sdk-react": "^1.0.7",
     "@react-email/components": "^1.0.8",
     "framer-motion": "^12.35.2",
-    "googleapis": "^171.4.0",
     "lucide-react": "^0.577.0",
     "mercadopago": "^2.12.0",
     "next": "16.1.6",
