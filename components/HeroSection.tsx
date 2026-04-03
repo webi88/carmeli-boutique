@@ -58,7 +58,7 @@ export default function HeroSection() {
           transition={{ duration: 0.8, delay: 0.2 }}
           className="font-sans text-[10px] tracking-[0.5em] uppercase text-amber-300 mb-5"
         >
-          Nueva Colección Primavera 2025
+          Colección 2026
         </motion.p>
 
         <motion.h1
@@ -67,9 +67,9 @@ export default function HeroSection() {
           transition={{ duration: 1, delay: 0.4 }}
           className="font-serif text-5xl sm:text-6xl md:text-8xl text-white leading-none mb-6"
         >
-          Sofisticación
+          Destaca,
           <br />
-          <em>sin esfuerzo.</em>
+          <em>con Estilo.</em>
         </motion.h1>
 
         <motion.p
@@ -78,7 +78,7 @@ export default function HeroSection() {
           transition={{ duration: 0.8, delay: 0.7 }}
           className="font-sans text-sm text-white/80 tracking-wide leading-relaxed max-w-md mx-auto mb-8"
         >
-          Colecciones diseñadas para destacar tu elegancia natural todos los días.
+          Piezas diseñadas para mujeres que marcan tendencia.
         </motion.p>
 
         {/* Search bar */}

@@ -5,7 +5,7 @@ import { ShoppingBag, Menu, X, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import { useCartStore } from "@/store/cartStore";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 const CATEGORIES = [
   "Blusas","Sweaters","Sacos","Chamarras",
@@ -55,7 +55,9 @@ export default function Navbar() {
   }, [searchOpen]);
 
   const count = isMounted ? itemCount() : 0;
-  const textColor = scrolled ? "var(--color-charcoal)" : "#000";
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const textColor = scrolled || !isHome ? "var(--color-charcoal)" : "#fff";
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
