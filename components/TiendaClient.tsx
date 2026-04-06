@@ -50,7 +50,10 @@ export default function TiendaClient({ products }: TiendaClientProps) {
 
   const filtered = products.filter((p) => {
     const catOk   = !activeCategory   || p.category   === activeCategory;
-    const colOk   = !activeCollection || p.collection.includes(activeCollection);
+    const isOutlet = activeCollection.toLowerCase() === "outlet";
+    const colOk   = !activeCollection ||
+      p.collection.toLowerCase().includes(activeCollection.toLowerCase()) ||
+      (isOutlet && (p.discount ?? 0) > 0);
     const sizeOk  = !activeSize || (p.stock[activeSize as keyof typeof p.stock] ?? 0) > 0;
     const colorOk = !activeColor || (p.color ?? "").toLowerCase() === activeColor.toLowerCase();
     const term    = (inlineSearch || searchQuery).toLowerCase();

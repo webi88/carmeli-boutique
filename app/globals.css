@@ -145,18 +145,36 @@ button, input, textarea, select {
   }
 }
 
-/* ── Navbar: white text on home hero (before JS hydration) ── */
+/* ── Navbar: white text on home hero (CSS-driven, before JS hydration) ── */
+/* Default: charcoal text for non-home pages */
+.carmeli-navbar { color: var(--color-charcoal); }
+
+/* Home + not scrolled: force white on ALL text-bearing elements */
 .carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) {
   color: #fff !important;
 }
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > div > nav > li > a,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > div > nav > li > span,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > .flex-none button,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) > div > .flex-none a {
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) a,
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) span,
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) button,
+.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) svg {
   color: #fff !important;
 }
-/* Keep dropdown text dark */
-.carmeli-navbar[data-home="true"] ul li a,
-.carmeli-navbar[data-home="true"] ul li {
-  color: #1C1917 !important;
+/* But keep dropdown menus (bg-white) dark */
+.carmeli-navbar[data-home="true"] ul {
+  color: var(--color-charcoal) !important;
+}
+.carmeli-navbar[data-home="true"] ul a,
+.carmeli-navbar[data-home="true"] ul li,
+.carmeli-navbar[data-home="true"] ul span {
+  color: var(--color-charcoal) !important;
+}
+
+/* ── hover-device: custom variant — only applies on pointer devices ── */
+@media (hover: hover) and (pointer: fine) {
+  .hover-device\:group-hover\:opacity-100 {
+    opacity: 0;
+  }
+  .group:hover .hover-device\:group-hover\:opacity-100 {
+    opacity: 1;
+  }
 }

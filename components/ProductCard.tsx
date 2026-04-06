@@ -96,8 +96,8 @@ export default function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
 
-          {/* CTA Overlay */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
+          {/* CTA Overlay — pointer-events-none so touch taps always reach the Link */}
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 hover-device:group-hover:opacity-100 transition-opacity duration-300 z-20 pointer-events-none">
             <span className="px-6 py-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-sans tracking-[0.25em] uppercase rounded-md shadow-lg border border-white/20 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
               VER PRODUCTO
             </span>

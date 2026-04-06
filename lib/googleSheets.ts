@@ -86,10 +86,19 @@ function rowToProduct(row: string[]): Product {
   const id  = sku || num; // SKU preferred, fallback to NUM
 
   const basePrice   = toFloat(row[12]);
-  const discountPct = toFloat(row[13]);
-  const finalPrice  = discountPct > 0
+  // Google Sheets gviz API returns percentage-formatted cells as decimals (e.g. 10% → 0.1)
+  // Normalize: if the value is between 0 and 1 (exclusive), multiply by 100 to get the real %
+  const rawDiscount  = toFloat(row[13]);
+  const discountPct  = rawDiscount > 0 && rawDiscount < 1 ? rawDiscount * 100 : rawDiscount;
+  const finalPrice   = discountPct > 0
     ? Math.round(basePrice * (1 - discountPct / 100))
     : basePrice;
+
+  const rawCategory  = String(row[14] ?? "").trim();
+  const rawCollection = String(row[15] ?? "").trim();
+  // Products with a discount belong to Outlet (in addition to their own collection)
+  // If the sheet already says Outlet, keep it; otherwise append
+  const collection   = rawCollection;
 
   return {
     id,
@@ -108,8 +117,8 @@ function rowToProduct(row: string[]): Product {
     price:         finalPrice > 0 ? finalPrice : basePrice,
     originalPrice: discountPct > 0 ? basePrice : undefined,
     discount:      discountPct > 0 ? discountPct : undefined,
-    category:      String(row[14] ?? "").trim(),
-    collection:    String(row[15] ?? "").trim(),
+    category:      rawCategory,
+    collection,
     images:        [row[16], row[17], row[18], row[19]]
                      .map((u) => (u ?? "").trim())
                      .filter((u) => u.startsWith("http")),
