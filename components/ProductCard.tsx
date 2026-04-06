@@ -88,10 +88,10 @@ export default function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
 
-          {/* Discount Badge only */}
+          {/* Discount Badge — bottom right to avoid covering face */}
           {discount && (
-            <span className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-md shadow-md font-sans text-[10px] font-semibold tracking-wider"
-              style={{ backgroundColor: "#6B1B2E", color: "#FF5C5C" }}>
+            <span className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-md shadow-md font-sans text-[10px] font-semibold tracking-wider"
+              style={{ backgroundColor: "#6B1B2E", color: "#FF8080" }}>
               {discount}% OFF
             </span>
           )}

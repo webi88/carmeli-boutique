@@ -17,7 +17,6 @@ const COLLECTIONS = [
   { label: "Otoño / Invierno",   slug: "Otoño / Invierno"  },
   { label: "Esenciales",         slug: "Esenciales"         },
   { label: "Outlet",             slug: "Outlet"             },
-  { label: "Noche",              slug: "Noche"              },
   { label: "Recomendados",       slug: "Recomendados"       },
 ];
 
@@ -30,6 +29,10 @@ const LINK_STYLE = {
   letterSpacing: "0.2em",
   textTransform: "uppercase" as const,
 };
+
+// --nc is set by CSS based on data-home / data-scrolled attributes
+// This avoids any JS-driven flash: the color is always correct even before hydration
+const NAV_COLOR = "var(--nc)";
 
 export default function Navbar() {
   const { itemCount, openCart } = useCartStore();
@@ -45,7 +48,6 @@ export default function Navbar() {
   useEffect(() => { setIsMounted(true); }, []);
 
   useEffect(() => {
-    // Run immediately so initial scroll position is reflected before first paint
     const onScroll = () => setScrolled(window.scrollY > 30);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -59,9 +61,6 @@ export default function Navbar() {
   const count = isMounted ? itemCount() : 0;
   const pathname = usePathname();
   const isHome = pathname === "/";
-  // On initial render (before hydration) always show white text on home hero.
-  // After mount, react to scroll position.
-  const textColor = (!isMounted && isHome) || (!scrolled && isHome) ? "#fff" : "var(--color-charcoal)";
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +92,7 @@ export default function Navbar() {
               fontSize: "clamp(17px, 2vw, 23px)",
               letterSpacing: "0.28em",
               textTransform: "uppercase",
-              color: textColor,
+              color: NAV_COLOR,
               fontWeight: 700,
               lineHeight: 1,
               transition: "color 0.4s",
@@ -110,7 +109,7 @@ export default function Navbar() {
               <div className="md:hidden overflow-hidden w-full" aria-hidden="true"
                 style={{ maskImage: "linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%)" }}>
                 <motion.span className="inline-block whitespace-nowrap"
-                  style={{ ...LINK_STYLE, color: textColor, opacity: 0.55 }}
+                  style={{ ...LINK_STYLE, color: NAV_COLOR, opacity: 0.55 }}
                   animate={{ x: ["0%", "-50%"] }}
                   transition={{ duration: 18, ease: "linear", repeat: Infinity }}>
                   {MARQUEE_FULL}{MARQUEE_FULL}
@@ -148,7 +147,7 @@ export default function Navbar() {
               <div className="hidden xl:block overflow-hidden w-64 lg:w-80" aria-hidden="true"
                 style={{ maskImage: "linear-gradient(to right, transparent 0%, black 18%, black 82%, transparent 100%)" }}>
                 <motion.span className="inline-block whitespace-nowrap"
-                  style={{ ...LINK_STYLE, color: textColor, opacity: 0.45, transition: "color 0.4s" }}
+                  style={{ ...LINK_STYLE, color: NAV_COLOR, opacity: 0.45, transition: "color 0.4s" }}
                   animate={{ x: ["0%", "-50%"] }}
                   transition={{ duration: 24, ease: "linear", repeat: Infinity }}>
                   {MARQUEE_FULL}{MARQUEE_FULL}
@@ -158,7 +157,7 @@ export default function Navbar() {
               {/* Inicio */}
               <li className="relative group cursor-pointer py-4 list-none">
                 <Link href="/" className="flex items-center gap-1 whitespace-nowrap"
-                  style={{ ...LINK_STYLE, color: textColor, transition: "color 0.4s" }}>
+                  style={{ ...LINK_STYLE, color: NAV_COLOR, transition: "color 0.4s" }}>
                   Inicio
                 </Link>
                 <span className="absolute bottom-3 left-0 w-0 h-px bg-[var(--color-gold)] group-hover:w-full transition-all duration-300" />
@@ -166,7 +165,7 @@ export default function Navbar() {
 
               {/* ── Colecciones dropdown ─────────────────────────────── */}
               <li className="relative group cursor-pointer py-4 list-none">
-                <span className="flex items-center gap-1" style={{ ...LINK_STYLE, color: textColor, transition: "color 0.4s" }}>
+                <span className="flex items-center gap-1" style={{ ...LINK_STYLE, color: NAV_COLOR, transition: "color 0.4s" }}>
                   Colecciones ▾
                 </span>
                 <ul className="absolute top-full left-0 hidden group-hover:flex flex-col bg-white text-black min-w-[200px] shadow-lg rounded-md p-2 z-50 list-none m-0">
@@ -180,7 +179,7 @@ export default function Navbar() {
 
               {/* ── Categorías dropdown ──────────────────────────────── */}
               <li className="relative group cursor-pointer py-4 list-none">
-                <span className="flex items-center gap-1" style={{ ...LINK_STYLE, color: textColor, transition: "color 0.4s" }}>
+                <span className="flex items-center gap-1" style={{ ...LINK_STYLE, color: NAV_COLOR, transition: "color 0.4s" }}>
                   Categorías ▾
                 </span>
                 <ul className="absolute top-full left-0 hidden group-hover:flex flex-col bg-white text-black min-w-[200px] shadow-lg rounded-md p-2 z-50 list-none m-0">
@@ -201,7 +200,7 @@ export default function Navbar() {
             <button
               onClick={() => setSearchOpen((v) => !v)}
               className="cursor-pointer p-2.5 rounded-lg hover:opacity-70 transition-opacity hidden md:block"
-              style={{ color: textColor, transition: "color 0.4s" }}
+              style={{ color: NAV_COLOR, transition: "color 0.4s" }}
               aria-label="Buscar"
             >
               <Search size={18} strokeWidth={1.4} />
@@ -209,7 +208,7 @@ export default function Navbar() {
 
             <button onClick={openCart} aria-label="Abrir carrito"
               className="cursor-pointer relative p-2.5 rounded-lg hover:opacity-70 transition-opacity"
-              style={{ color: textColor, transition: "color 0.4s" }}>
+              style={{ color: NAV_COLOR, transition: "color 0.4s" }}>
               <ShoppingBag size={20} strokeWidth={1.4} />
               <AnimatePresence>
                 {isMounted && count > 0 && (
@@ -227,7 +226,7 @@ export default function Navbar() {
             <button
               onClick={() => { setSearchOpen((v) => !v); setMobileOpen(false); }}
               className="cursor-pointer md:hidden p-2.5 rounded-lg hover:opacity-70 transition-opacity"
-              style={{ color: textColor, transition: "color 0.4s" }}
+              style={{ color: NAV_COLOR, transition: "color 0.4s" }}
               aria-label="Buscar"
             >
               <Search size={18} strokeWidth={1.4} />
@@ -235,7 +234,7 @@ export default function Navbar() {
 
             <button
               className="cursor-pointer md:hidden p-2.5 rounded-lg hover:opacity-70 transition-opacity"
-              style={{ color: textColor, transition: "color 0.4s" }}
+              style={{ color: NAV_COLOR, transition: "color 0.4s" }}
               onClick={() => { setMobileOpen((v) => !v); setSearchOpen(false); }}
               aria-label="Menú">
               {mobileOpen ? <X size={20} strokeWidth={1.4} /> : <Menu size={20} strokeWidth={1.4} />}

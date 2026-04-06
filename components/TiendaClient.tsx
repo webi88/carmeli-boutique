@@ -12,21 +12,36 @@ const CATEGORIES = [
   "Pantalones", "Vestidos", "Faldas", "Chalecos", "Mallones",
 ];
 
-const COLLECTIONS = ["Otoño / Invierno", "Primavera / Verano", "Esenciales", "Recomendados", "Outlet", "Noche"];
+const COLLECTIONS = ["Otoño / Invierno", "Primavera / Verano", "Esenciales", "Recomendados", "Outlet"];
 
 const SIZES = ["XS", "S", "M", "L", "LOV", "XL"];
 
+// Colors matching exact values from Google Sheet's COLOR column
 const COLORS: { label: string; hex: string }[] = [
-  { label: "Negro",  hex: "#1a1a1a" },
-  { label: "Blanco", hex: "#f5f5f0" },
-  { label: "Crema",  hex: "#e8dcc8" },
-  { label: "Vino",   hex: "#6B1B2E" },
-  { label: "Nude",   hex: "#d4a990" },
-  { label: "Gris",   hex: "#8a8a8a" },
-  { label: "Azul",   hex: "#2c4a8c" },
-  { label: "Verde",  hex: "#3a6b4a" },
-  { label: "Rosa",   hex: "#e8a0b0" },
-  { label: "Camel",  hex: "#c19a6b" },
+  { label: "Negro",      hex: "#1a1a1a" },
+  { label: "Blanco",     hex: "#f5f5f0" },
+  { label: "Crema",      hex: "#e8dcc8" },
+  { label: "Hueso",      hex: "#f0ead6" },
+  { label: "Beige",      hex: "#d4b896" },
+  { label: "Camel",      hex: "#c49a6c" },
+  { label: "Café",       hex: "#6f4e37" },
+  { label: "Arena",      hex: "#e8d5b0" },
+  { label: "Nude",       hex: "#d4a990" },
+  { label: "Rosa",       hex: "#e8a0b0" },
+  { label: "Rosa palo",  hex: "#e8c4b8" },
+  { label: "Coral",      hex: "#e8856e" },
+  { label: "Rojo",       hex: "#c0392b" },
+  { label: "Vino",       hex: "#6B1B2E" },
+  { label: "Morado",     hex: "#5b2c6f" },
+  { label: "Azul",       hex: "#2c4a8c" },
+  { label: "Azul Fuerte",hex: "#1a3270" },
+  { label: "Azul cielo", hex: "#87ceeb" },
+  { label: "Verde",      hex: "#3a6b4a" },
+  { label: "Verde olivo",hex: "#6b6b3a" },
+  { label: "Gris",       hex: "#8a8a8a" },
+  { label: "Mostaza",    hex: "#d4a017" },
+  { label: "Terracota",  hex: "#c1704a" },
+  { label: "Naranja",    hex: "#e67e22" },
 ];
 
 const SHOW_INITIALLY = 3;
@@ -183,15 +198,15 @@ export default function TiendaClient({ products }: TiendaClientProps) {
         <div className="flex flex-wrap gap-2.5">
           {COLORS.map(({ label, hex }) => (
             <button
-              key={hex}
+              key={label}
               title={label}
-              onClick={() => { setFilter("color", activeColor === hex ? "" : hex); onClose?.(); }}
+              onClick={() => { setFilter("color", activeColor === label ? "" : label); onClose?.(); }}
               className="cursor-pointer relative group"
               aria-label={label}
             >
               <span
-                className={`flex w-7 h-7 rounded-full border-2 transition-all ${activeColor === hex ? "border-[var(--color-gold)] scale-110 shadow-md" : "border-transparent hover:border-[var(--color-stone-300)]"}`}
-                style={{ backgroundColor: hex, boxShadow: hex === "#f5f5f0" ? "inset 0 0 0 1px #e0e0e0" : undefined }}
+                className={`flex w-7 h-7 rounded-full border-2 transition-all ${activeColor === label ? "border-[var(--color-gold)] scale-110 shadow-md" : "border-transparent hover:border-[var(--color-stone-300)]"}`}
+                style={{ backgroundColor: hex, boxShadow: hex === "#f5f5f0" || hex === "#f0ead6" || hex === "#e8dcc8" ? "inset 0 0 0 1px #e0e0e0" : undefined }}
               />
               <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-0.5 bg-[var(--color-charcoal)] text-white text-[9px] font-sans rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                 {label}
@@ -239,7 +254,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
           {activeCategory && <button onClick={() => setFilter("categoria", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">{activeCategory}<X size={10} /></button>}
           {activeCollection && <button onClick={() => setFilter("coleccion", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">{activeCollection}<X size={10} /></button>}
           {activeSize && <button onClick={() => setFilter("talla", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">Talla {activeSize}<X size={10} /></button>}
-          {activeColor && <button onClick={() => setFilter("color", "")} className="flex items-center gap-2 px-3 py-1.5 border border-[var(--color-stone-200)] text-[10px] font-sans tracking-[0.1em] uppercase text-[var(--color-stone-600)]"><span className="w-3 h-3 rounded-full" style={{ backgroundColor: activeColor }} />Color<X size={10} /></button>}
+          {activeColor && <button onClick={() => setFilter("color", "")} className="flex items-center gap-2 px-3 py-1.5 border border-[var(--color-stone-200)] text-[10px] font-sans tracking-[0.1em] uppercase text-[var(--color-stone-600)]"><span className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS.find(c => c.label === activeColor)?.hex ?? "#ccc" }} />{activeColor}<X size={10} /></button>}
           {(searchQuery || inlineSearch) && <button onClick={clearAll} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-stone-100)] text-[var(--color-charcoal)] text-[10px] font-sans tracking-[0.1em] uppercase">"{searchQuery || inlineSearch}"<X size={10} /></button>}
           <button onClick={clearAll} className="cursor-pointer px-3 py-1.5 text-[10px] font-sans text-[var(--color-stone-400)] underline underline-offset-2">Limpiar todo</button>
         </div>

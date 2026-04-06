@@ -145,31 +145,31 @@ button, input, textarea, select {
   }
 }
 
-/* ── Navbar: white text on home hero (CSS-driven, before JS hydration) ── */
-/* Default: charcoal text for non-home pages */
-.carmeli-navbar { color: var(--color-charcoal); }
-
-/* Home + not scrolled: force white on ALL text-bearing elements */
+/* ── Navbar: CSS variable --nc drives text color without JS flash ──
+   Default (non-home or scrolled): charcoal
+   Home + not scrolled: white — set BEFORE any JS runs via CSS attribute selectors
+   =====================================================================
+   The header element has:
+     data-home="true"   when pathname === "/"
+     data-scrolled="true" when scrollY > 30
+   All nav text elements use color: var(--nc) as inline style.
+   ====================================================================== */
+.carmeli-navbar {
+  --nc: var(--color-charcoal);
+}
+/* Home + not yet scrolled → white text */
 .carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) {
-  color: #fff !important;
+  --nc: #ffffff;
 }
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) a,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) span,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) button,
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) svg {
-  color: #fff !important;
-}
-/* But keep dropdown menus (bg-white) dark */
-.carmeli-navbar[data-home="true"] ul {
-  color: var(--color-charcoal) !important;
-}
-.carmeli-navbar[data-home="true"] ul a,
-.carmeli-navbar[data-home="true"] ul li,
-.carmeli-navbar[data-home="true"] ul span {
+/* Dropdown menus always stay dark regardless of nav state */
+.carmeli-navbar ul a,
+.carmeli-navbar ul li,
+.carmeli-navbar ul span,
+.carmeli-navbar ul {
   color: var(--color-charcoal) !important;
 }
 
-/* ── hover-device: custom variant — only applies on pointer devices ── */
+/* ── hover-device: only show hover effects on real pointer devices ── */
 @media (hover: hover) and (pointer: fine) {
   .hover-device\:group-hover\:opacity-100 {
     opacity: 0;

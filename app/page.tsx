@@ -79,7 +79,6 @@ export default async function HomePage() {
             { label: "Primavera / Verano", slug: "Primavera / Verano" },
             { label: "Esenciales",         slug: "Esenciales" },
             { label: "Outlet",             slug: "Outlet" },
-            { label: "Noche",              slug: "Noche" },
             { label: "Recomendados",       slug: "Recomendados" },
           ].map(({ label, slug }) => (
             <Link
