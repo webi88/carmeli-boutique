@@ -75,13 +75,19 @@ export default async function HomePage() {
       {/* SECTION 2: COLLECTION BADGES */}
       <section className="py-8 border-b border-[var(--color-stone-100)] bg-white max-w-[1920px] mx-auto">
         <div className="w-full overflow-x-auto snap-x snap-mandatory flex gap-3 px-6 md:justify-center [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-          {["Primavera 25", "Esenciales", "Outlet", "Noche", "Recomendados"].map((badge) => (
+          {[
+            { label: "Primavera / Verano", slug: "Primavera / Verano" },
+            { label: "Esenciales",         slug: "Esenciales" },
+            { label: "Outlet",             slug: "Outlet" },
+            { label: "Noche",              slug: "Noche" },
+            { label: "Recomendados",       slug: "Recomendados" },
+          ].map(({ label, slug }) => (
             <Link
-              key={badge}
-              href={`/tienda?coleccion=${encodeURIComponent(badge)}`}
+              key={slug}
+              href={`/tienda?coleccion=${encodeURIComponent(slug)}`}
               className="snap-center shrink-0 cursor-pointer px-6 py-2.5 border border-[var(--color-stone-200)] rounded-full text-[10px] font-sans tracking-[0.2em] uppercase text-[var(--color-stone-600)] hover:border-[var(--color-charcoal)] hover:bg-[var(--color-charcoal)] hover:text-white transition-all duration-300"
             >
-              {badge}
+              {label}
             </Link>
           ))}
         </div>
@@ -153,10 +159,6 @@ export default async function HomePage() {
         <ProductCarousel title="Sweaters" products={sweaters} seeAllHref="/tienda?categoria=Sweaters" />
       )}
 
-      {/* SECTION 8: SACOS */}
-      {sacos.length > 0 && (
-        <ProductCarousel title="Sacos" products={sacos} seeAllHref="/tienda?categoria=Sacos" />
-      )}
 
       {/* SECTION 9: PANTALONES */}
       {pantalones.length > 0 && (

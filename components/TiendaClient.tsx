@@ -12,7 +12,7 @@ const CATEGORIES = [
   "Pantalones", "Vestidos", "Faldas", "Chalecos", "Mallones",
 ];
 
-const COLLECTIONS = ["Otoño / Invierno", "Primavera / Verano", "Esenciales", "Recomendados"];
+const COLLECTIONS = ["Otoño / Invierno", "Primavera / Verano", "Esenciales", "Recomendados", "Outlet", "Noche"];
 
 const SIZES = ["XS", "S", "M", "L", "LOV", "XL"];
 

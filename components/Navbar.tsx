@@ -13,12 +13,12 @@ const CATEGORIES = [
 ];
 
 const COLLECTIONS = [
-  { label: "Primavera-Verano", slug: "primavera-verano" },
-  { label: "Otoño-Invierno",   slug: "otono-invierno"   },
-  { label: "Esenciales",       slug: "esenciales"        },
-  { label: "Outlet",           slug: "outlet"            },
-  { label: "Noche",            slug: "noche"             },
-  { label: "Recomendados",     slug: "recomendados"      },
+  { label: "Primavera / Verano", slug: "Primavera / Verano" },
+  { label: "Otoño / Invierno",   slug: "Otoño / Invierno"  },
+  { label: "Esenciales",         slug: "Esenciales"         },
+  { label: "Outlet",             slug: "Outlet"             },
+  { label: "Noche",              slug: "Noche"              },
+  { label: "Recomendados",       slug: "Recomendados"       },
 ];
 
 const MARQUEE_TEXT = "ENVÍOS A TODO MÉXICO · ";
@@ -45,8 +45,9 @@ export default function Navbar() {
   useEffect(() => { setIsMounted(true); }, []);
 
   useEffect(() => {
+    // Run immediately so initial scroll position is reflected before first paint
     const onScroll = () => setScrolled(window.scrollY > 30);
-    onScroll(); // Check immediately on mount
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -58,7 +59,9 @@ export default function Navbar() {
   const count = isMounted ? itemCount() : 0;
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const textColor = scrolled || !isHome ? "var(--color-charcoal)" : "#fff";
+  // On initial render (before hydration) always show white text on home hero.
+  // After mount, react to scroll position.
+  const textColor = (!isMounted && isHome) || (!scrolled && isHome) ? "#fff" : "var(--color-charcoal)";
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,12 +170,11 @@ export default function Navbar() {
                   Colecciones ▾
                 </span>
                 <ul className="absolute top-full left-0 hidden group-hover:flex flex-col bg-white text-black min-w-[200px] shadow-lg rounded-md p-2 z-50 list-none m-0">
-                  <li className="p-2 hover:bg-gray-100 list-none"><Link href="/tienda?coleccion=Primavera-Verano">Primavera-Verano</Link></li>
-                  <li className="p-2 hover:bg-gray-100 list-none"><Link href="/tienda?coleccion=Otoño-Invierno">Otoño-Invierno</Link></li>
-                  <li className="p-2 hover:bg-gray-100 list-none"><Link href="/tienda?coleccion=Esenciales">Esenciales</Link></li>
-                  <li className="p-2 hover:bg-gray-100 list-none"><Link href="/tienda?coleccion=Outlet">Outlet</Link></li>
-                  <li className="p-2 hover:bg-gray-100 list-none"><Link href="/tienda?coleccion=Noche">Noche</Link></li>
-                  <li className="p-2 hover:bg-gray-100 list-none"><Link href="/tienda?coleccion=Recomendados">Recomendados</Link></li>
+                  {COLLECTIONS.map((c) => (
+                    <li key={c.slug} className="p-2 hover:bg-gray-100 list-none">
+                      <Link href={`/tienda?coleccion=${encodeURIComponent(c.slug)}`}>{c.label}</Link>
+                    </li>
+                  ))}
                 </ul>
               </li>
 
@@ -305,7 +307,7 @@ export default function Navbar() {
                 <p className="text-[9px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] mb-2">Colecciones</p>
                 <div className="grid grid-cols-2 gap-1">
                   {COLLECTIONS.map((c) => (
-                    <Link key={c.slug} href={`/tienda?coleccion=${encodeURIComponent(c.label)}`} onClick={() => setMobileOpen(false)}
+                    <Link key={c.slug} href={`/tienda?coleccion=${encodeURIComponent(c.slug)}`} onClick={() => setMobileOpen(false)}
                       className="py-1.5 text-xs text-[var(--color-stone-600)] hover:text-[var(--color-gold)] transition-colors cursor-pointer">
                       {c.label}
                     </Link>

@@ -56,8 +56,6 @@ export default function ProductCard({ product }: ProductCardProps) {
         className="block cursor-pointer"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        onTouchStart={() => setHovered(true)}
-        onTouchEnd={() => setTimeout(() => setHovered(false), 600)}
       >
         <div className="relative aspect-[3/4] overflow-hidden bg-[var(--color-stone-100)] rounded-lg">
           {/* Primary Image */}

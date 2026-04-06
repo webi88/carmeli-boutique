@@ -87,9 +87,9 @@ export default function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.85 }}
           onSubmit={handleSearch}
-          className="flex items-center gap-0 max-w-md mx-auto mb-6 overflow-hidden rounded-xl border border-white/25 bg-white/10 backdrop-blur-md"
+          className="flex items-stretch gap-0 max-w-md mx-auto mb-6 rounded-xl border border-white/25 bg-white/10 backdrop-blur-md overflow-hidden"
         >
-          <Search size={16} className="ml-4 text-white/60 shrink-0" />
+          <Search size={16} className="ml-4 text-white/60 shrink-0 self-center" />
           <input
             type="search"
             value={query}
@@ -99,7 +99,7 @@ export default function HeroSection() {
           />
           <button
             type="submit"
-            className="px-5 py-3.5 bg-white/20 hover:bg-[var(--color-gold)] text-white text-[10px] font-sans tracking-[0.2em] uppercase transition-colors duration-300 shrink-0"
+            className="self-stretch px-5 bg-white/20 hover:bg-[var(--color-gold)] text-white text-[10px] font-sans tracking-[0.2em] uppercase transition-colors duration-300 shrink-0 border-l border-white/15"
           >
             Buscar
           </button>
