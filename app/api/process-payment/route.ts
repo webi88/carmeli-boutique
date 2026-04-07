@@ -60,7 +60,14 @@ export async function POST(req: NextRequest) {
       metadata: {
         customer_name: address.fullName,
         customer_phone: address.phone,
-        shipping_address: `${address.street}, ${address.colonia}, ${address.city}, ${address.state} ${address.zip}`,
+        shipping_address: [
+          address.street,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (address as any).colonia,
+          address.city,
+          address.state,
+          address.zip,
+        ].filter(Boolean).join(", "),
         vip_code: vipCode,
         items: items.map((ci) => ({
           id: ci.product.id,
@@ -71,8 +78,22 @@ export async function POST(req: NextRequest) {
       },
     };
 
+    // ── Validate card token (credit/debit card payments require it) ─────────
+    const isCash = formData.payment_method_id === "oxxo" || formData.payment_method_id === "paycash";
+    const isTransfer = formData.payment_method_id?.startsWith("pse") || formData.payment_method_id === "pix";
+    if (!isCash && !isTransfer && !formData.token) {
+      return NextResponse.json({ error: "Token de tarjeta inválido. Por favor vuelve a ingresar los datos de tu tarjeta." }, { status: 400 });
+    }
+
     // ── Create payment ────────────────────────────────────────────────────
-    const result = await getPayment().create({ body: paymentPayload });
+    let result;
+    try {
+      result = await getPayment().create({ body: paymentPayload });
+    } catch (mpErr: unknown) {
+      const mpMessage = mpErr instanceof Error ? mpErr.message : JSON.stringify(mpErr);
+      console.error("[process-payment] MP SDK error:", mpMessage);
+      return NextResponse.json({ error: `Error de MercadoPago: ${mpMessage}` }, { status: 502 });
+    }
 
     if (result.status === "approved") {
       // Deduct stock from Google Sheets
@@ -80,7 +101,6 @@ export async function POST(req: NextRequest) {
         await deductStock(items);
       } catch (stockErr) {
         console.error("Stock deduction failed:", stockErr);
-        // Non-fatal — payment succeeded, log for manual correction
       }
 
       // Trigger transactional emails
@@ -92,10 +112,7 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             paymentId: result.id,
             status: result.status,
-            items,
-            address,
-            total,
-            vipCode,
+            items, address, total, vipCode,
           }),
         });
       } catch (emailErr) {

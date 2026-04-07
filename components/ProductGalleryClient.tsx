@@ -44,19 +44,32 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
   // Touch swipe state
   const touchStartX = useRef<number>(0);
   const touchStartY = useRef<number>(0);
+  const isSwiping = useRef<boolean>(false);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
+    isSwiping.current = false;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const dx = Math.abs(e.touches[0].clientX - touchStartX.current);
+    const dy = Math.abs(e.touches[0].clientY - touchStartY.current);
+    if (dx > dy && dx > 5) {
+      isSwiping.current = true;
+      e.preventDefault(); // prevent page scroll while swiping horizontally
+    }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!isSwiping.current) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     const dy = Math.abs(e.changedTouches[0].clientY - touchStartY.current);
-    if (Math.abs(dx) > 40 && dy < 60) {
+    if (Math.abs(dx) > 30 && dy < 80) {
       if (dx < 0) nextImage();
       else prevImage();
     }
+    isSwiping.current = false;
   };
 
   const toggleAccordion = (key: "desc" | "ship" | "care") => {
@@ -138,12 +151,18 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
         <div
           className="relative aspect-[4/5] bg-[var(--color-stone-100)] overflow-hidden"
           onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          style={{ touchAction: images.length > 1 ? "pan-y" : "auto" }}
         >
           {/* Slide track */}
           <div
-            className="flex h-full transition-transform duration-300 ease-out"
-            style={{ transform: `translateX(-${selectedImage * 100}%)`, width: `${images.length * 100}%` }}
+            className="flex h-full"
+            style={{
+              transform: `translateX(-${selectedImage * 100}%)`,
+              width: `${images.length * 100}%`,
+              transition: isSwiping.current ? "none" : "transform 300ms ease-out",
+            }}
           >
             {images.map((img, i) => (
               <div key={i} className="relative h-full shrink-0" style={{ width: `${100 / images.length}%` }}>
@@ -153,15 +172,15 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
           </div>
           {images.length > 1 && (
             <>
-              <button onClick={prevImage} className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm" aria-label="Anterior">
+              <button onClick={prevImage} className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10" aria-label="Anterior">
                 <ChevronLeft size={16} strokeWidth={1.5} />
               </button>
-              <button onClick={nextImage} className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm" aria-label="Siguiente">
+              <button onClick={nextImage} className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10" aria-label="Siguiente">
                 <ChevronRightIcon size={16} strokeWidth={1.5} />
               </button>
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                 {images.map((_, i) => (
-                  <button key={i} onClick={() => setSelectedImage(i)} className={`w-1.5 h-1.5 rounded-full transition-all ${i === selectedImage ? "bg-[var(--color-charcoal)]" : "bg-[var(--color-charcoal)]/30"}`} aria-label={`Imagen ${i + 1}`} />
+                  <button key={i} onClick={() => setSelectedImage(i)} className={`w-2 h-2 rounded-full transition-all ${i === selectedImage ? "bg-white scale-125" : "bg-white/50"}`} aria-label={`Imagen ${i + 1}`} />
                 ))}
               </div>
             </>

@@ -106,13 +106,13 @@ export default async function HomePage() {
         {/* Background image */}
         <div className="absolute inset-0">
           <Image
-            src="/mama-banner.jpg"
+            src="/bannercarmeli.png"
             alt="Día de las Madres — Carmeli"
             fill
             className="object-cover object-center"
             sizes="100vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[var(--color-charcoal)]/70 via-[var(--color-charcoal)]/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent" />
         </div>
         <div className="relative z-20 text-left px-8 md:px-16 lg:px-24 max-w-2xl">
           <p className="font-sans text-[9px] tracking-[0.5em] uppercase text-[var(--color-gold)] mb-4">
