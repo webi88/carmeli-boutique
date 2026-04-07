@@ -79,12 +79,14 @@ export default function CartDrawer() {
             className="fixed inset-0 z-50 bg-[var(--color-charcoal)]/40 backdrop-blur-sm"
             onClick={handleClose} />
 
-          {/* Drawer panel */}
+          {/* Drawer panel — bottom sheet on mobile, right panel on desktop */}
           <motion.aside key="drawer"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-[var(--color-cream)] shadow-2xl flex flex-col rounded-l-2xl"
-            style={{ WebkitOverflowScrolling: 'touch', willChange: 'auto' }}>
+            initial={{ opacity: 0, y: "100%" }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: "100%" }}
+            transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed left-0 right-0 bottom-0 md:left-auto md:top-0 md:bottom-0 md:right-0 z-50 w-full md:max-w-md bg-[var(--color-cream)] shadow-2xl flex flex-col rounded-t-2xl md:rounded-t-none md:rounded-l-2xl"
+            style={{ maxHeight: "90vh", WebkitOverflowScrolling: 'touch', willChange: 'transform' }}>
 
             {/* ── Header ── */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--color-stone-100)] flex-shrink-0">

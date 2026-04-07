@@ -61,7 +61,7 @@ export default function MercadoPagoWrapper({ initialization, onSubmit }: Mercado
         }
       `}</style>
       <Payment
-        initialization={initialization}
+        initialization={{ amount: initialization.amount }}
         onSubmit={onSubmit}
         customization={{
           paymentMethods: {
@@ -73,7 +73,6 @@ export default function MercadoPagoWrapper({ initialization, onSubmit }: Mercado
           },
           visual: {
             style: { theme: 'flat' },
-            // Hide fields already collected in our form
             hideFormTitle: true,
             hidePaymentButton: false,
           },

@@ -170,12 +170,14 @@ button, input, textarea, select {
   color: var(--color-charcoal) !important;
 }
 
-/* ── hover-device: only show hover effects on real pointer devices ── */
+/* ── Product Card: CSS-only hover (no JS state) ── */
+/* Default: show primary, hide hover/CTA */
+.product-card-hover { opacity: 0; }
+.product-card-cta   { opacity: 0; }
+
+/* Only on real pointer devices (mouse) — show hover image & CTA on hover */
 @media (hover: hover) and (pointer: fine) {
-  .hover-device\:group-hover\:opacity-100 {
-    opacity: 0;
-  }
-  .group:hover .hover-device\:group-hover\:opacity-100 {
-    opacity: 1;
-  }
+  .product-card-img-wrap:hover .product-card-primary { opacity: 0; }
+  .product-card-img-wrap:hover .product-card-hover   { opacity: 1; }
+  .product-card-img-wrap:hover .product-card-cta     { opacity: 1; }
 }

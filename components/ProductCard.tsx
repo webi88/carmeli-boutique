@@ -12,7 +12,6 @@ interface ProductCardProps {
 export default function ProductCard({ product }: ProductCardProps) {
   const [activeVariant, setActiveVariant] = useState(0);
 
-  // If product has variants, use the active variant's image
   const variants = product.variants ?? [];
   const activeProduct = variants.length > 0
     ? { ...product, images: [variants[activeVariant]?.image ?? product.images[0], ...product.images.slice(1)] }
@@ -21,7 +20,6 @@ export default function ProductCard({ product }: ProductCardProps) {
   const primaryImage = activeProduct.images[0] ?? "/placeholder.jpg";
   const hoverImage = activeProduct.images[1] ?? activeProduct.images[0] ?? "/placeholder.jpg";
   const hasHoverImage = activeProduct.images.length > 1;
-  const [hovered, setHovered] = useState(false);
 
   const formattedPrice = new Intl.NumberFormat("es-MX", {
     style: "currency",
@@ -43,26 +41,17 @@ export default function ProductCard({ product }: ProductCardProps) {
         }).format(product.originalPrice)
       : null;
 
-  // Link to the active variant's product page
   const href = variants.length > 0
     ? `/product/${variants[activeVariant]?.id ?? product.id}`
     : `/product/${product.id}`;
 
   return (
-    <div className="group block">
-      {/* Image — wrapped in Link */}
-      <Link
-        href={href}
-        className="block cursor-pointer"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-      >
-        <div className="relative aspect-[3/4] overflow-hidden bg-[var(--color-stone-100)] rounded-lg">
+    <div className="product-card-root block">
+      {/* Image — wrapped in Link. Touch devices: direct navigation. Mouse: hover effects via CSS. */}
+      <Link href={href} className="block cursor-pointer">
+        <div className="relative aspect-[3/4] overflow-hidden bg-[var(--color-stone-100)] rounded-lg product-card-img-wrap">
           {/* Primary Image */}
-          <div
-            className="absolute inset-0 transition-opacity duration-500"
-            style={{ opacity: hovered && hasHoverImage ? 0 : 1 }}
-          >
+          <div className="absolute inset-0 transition-opacity duration-500 product-card-primary">
             <Image
               src={primaryImage}
               alt={product.name}
@@ -72,12 +61,9 @@ export default function ProductCard({ product }: ProductCardProps) {
             />
           </div>
 
-          {/* Hover Image */}
+          {/* Hover Image — only swaps on real pointer/hover device via CSS */}
           {hasHoverImage && (
-            <div
-              className="absolute inset-0 transition-opacity duration-500"
-              style={{ opacity: hovered ? 1 : 0 }}
-            >
+            <div className="absolute inset-0 transition-opacity duration-500 product-card-hover">
               <Image
                 src={hoverImage}
                 alt={`${product.name} — vista 2`}
@@ -88,7 +74,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
 
-          {/* Discount Badge — bottom right to avoid covering face */}
+          {/* Discount Badge — bottom right */}
           {discount && (
             <span className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-md shadow-md font-sans text-[10px] font-semibold tracking-wider"
               style={{ backgroundColor: "#6B1B2E", color: "#FF8080" }}>
@@ -96,22 +82,22 @@ export default function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
 
-          {/* CTA Overlay — pointer-events-none so touch taps always reach the Link */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 hover-device:group-hover:opacity-100 transition-opacity duration-300 z-20 pointer-events-none">
-            <span className="px-6 py-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-sans tracking-[0.25em] uppercase rounded-md shadow-lg border border-white/20 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
+          {/* CTA Overlay — pointer-events-none, CSS hover only (no JS state) */}
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 product-card-cta transition-opacity duration-300 z-20 pointer-events-none">
+            <span className="px-6 py-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-sans tracking-[0.25em] uppercase rounded-md shadow-lg border border-white/20">
               VER PRODUCTO
             </span>
           </div>
         </div>
       </Link>
 
-      {/* Info — below the image */}
+      {/* Info */}
       <div className="mt-3 space-y-1 px-1">
         <p className="text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-400)] font-sans">
           {product.category}
         </p>
         <Link href={href}>
-          <h3 className="font-serif text-base text-[var(--color-charcoal)] leading-snug group-hover:text-[var(--color-gold)] transition-colors duration-300">
+          <h3 className="font-serif text-base text-[var(--color-charcoal)] leading-snug hover:text-[var(--color-gold)] transition-colors duration-300">
             {product.name}
           </h3>
         </Link>
@@ -126,7 +112,6 @@ export default function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
 
-        {/* Collection — debajo del precio, sutil */}
         {product.collection && (
           <p className="text-[9px] tracking-[0.15em] uppercase text-[var(--color-stone-400)] font-sans">
             {product.collection}

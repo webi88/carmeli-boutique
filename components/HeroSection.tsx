@@ -65,7 +65,7 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.4 }}
-          className="font-serif text-5xl sm:text-6xl md:text-8xl text-white leading-none mb-6"
+          className="font-serif text-5xl sm:text-6xl md:text-8xl text-white leading-[0.88] mb-6"
         >
           Destaca,
           <br />
@@ -94,7 +94,7 @@ export default function HeroSection() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Busca vestidos, blusas, sacos..."
+            placeholder="Buscar"
             className="flex-1 px-3 py-3.5 text-sm font-sans text-white placeholder:text-white/50 bg-transparent focus:outline-none"
           />
           <button

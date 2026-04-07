@@ -63,6 +63,24 @@ export default function TiendaClient({ products }: TiendaClientProps) {
   const activeSize       = searchParams.get("talla") ?? "";
   const activeColor      = searchParams.get("color") ?? "";
 
+  // ── Dynamic filter calculation: only show filters that have products ──
+  const availableCategories = CATEGORIES.filter(cat =>
+    products.some(p => p.category === cat)
+  );
+  const availableCollections = COLLECTIONS.filter(col => {
+    const isOutlet = col.toLowerCase() === "outlet";
+    return products.some(p =>
+      p.collection.toLowerCase().includes(col.toLowerCase()) ||
+      (isOutlet && (p.discount ?? 0) > 0)
+    );
+  });
+  const availableSizes = SIZES.filter(s =>
+    products.some(p => (p.stock[s as keyof typeof p.stock] ?? 0) > 0)
+  );
+  const availableColors = COLORS.filter(({ label }) =>
+    products.some(p => (p.color ?? "").toLowerCase() === label.toLowerCase())
+  );
+
   const filtered = products.filter((p) => {
     const catOk   = !activeCategory   || p.category   === activeCategory;
     const isOutlet = activeCollection.toLowerCase() === "outlet";
@@ -92,8 +110,8 @@ export default function TiendaClient({ products }: TiendaClientProps) {
   }, []);
 
   // Visible lists based on expand state
-  const visibleCats = showAllCats ? CATEGORIES : CATEGORIES.slice(0, SHOW_INITIALLY);
-  const visibleCols = showAllCols ? COLLECTIONS : COLLECTIONS.slice(0, SHOW_INITIALLY);
+  const visibleCats = showAllCats ? availableCategories : availableCategories.slice(0, SHOW_INITIALLY);
+  const visibleCols = showAllCols ? availableCollections : availableCollections.slice(0, SHOW_INITIALLY);
 
   const SidebarContent = ({ onClose }: { onClose?: () => void }) => (
     <div className="space-y-6">
@@ -134,13 +152,13 @@ export default function TiendaClient({ products }: TiendaClientProps) {
             </li>
           ))}
         </ul>
-        {CATEGORIES.length > SHOW_INITIALLY && (
+        {availableCategories.length > SHOW_INITIALLY && (
           <button
             onClick={() => setShowAllCats((v) => !v)}
             className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
           >
             <ChevronDown size={13} className={`transition-transform ${showAllCats ? "rotate-180" : ""}`} />
-            {showAllCats ? "Ver menos" : `Ver ${CATEGORIES.length - SHOW_INITIALLY} más`}
+            {showAllCats ? "Ver menos" : `Ver ${availableCategories.length - SHOW_INITIALLY} más`}
           </button>
         )}
       </div>
@@ -167,22 +185,22 @@ export default function TiendaClient({ products }: TiendaClientProps) {
             </li>
           ))}
         </ul>
-        {COLLECTIONS.length > SHOW_INITIALLY && (
+        {availableCollections.length > SHOW_INITIALLY && (
           <button
             onClick={() => setShowAllCols((v) => !v)}
             className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
           >
             <ChevronDown size={13} className={`transition-transform ${showAllCols ? "rotate-180" : ""}`} />
-            {showAllCols ? "Ver menos" : `Ver ${COLLECTIONS.length - SHOW_INITIALLY} más`}
+            {showAllCols ? "Ver menos" : `Ver ${availableCollections.length - SHOW_INITIALLY} más`}
           </button>
         )}
       </div>
 
-      {/* Tallas */}
+      {/* Tallas — solo las que tienen productos */}
       <div>
         <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Talla</p>
         <div className="flex flex-wrap gap-2">
-          {SIZES.map((s) => (
+          {availableSizes.map((s) => (
             <button
               key={s}
               onClick={() => { setFilter("talla", activeSize === s ? "" : s); onClose?.(); }}
@@ -192,11 +210,11 @@ export default function TiendaClient({ products }: TiendaClientProps) {
         </div>
       </div>
 
-      {/* Colores */}
+      {/* Colores — solo los que tienen productos */}
       <div>
         <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Color</p>
         <div className="flex flex-wrap gap-2.5">
-          {COLORS.map(({ label, hex }) => (
+          {availableColors.map(({ label, hex }) => (
             <button
               key={label}
               title={label}

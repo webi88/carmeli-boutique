@@ -90,7 +90,6 @@ export default function Footer() {
             { label: "Otoño-Invierno",  slug: "otono-invierno"  },
             { label: "Esenciales",      slug: "esenciales"       },
             { label: "Outlet",          slug: "outlet"           },
-            { label: "Noche",           slug: "noche"            },
             { label: "Recomendados",    slug: "recomendados"     },
           ].map(({ label, slug }) => (
             <Link key={slug} href={`/colecciones/${slug}`}
