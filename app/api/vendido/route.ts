@@ -12,6 +12,14 @@ import type { CartItem } from "@/lib/types";
 import { deductStock, logSale } from "@/lib/googleSheets";
 
 export async function POST(req: NextRequest) {
+  // ── Check env vars first ─────────────────────────────────────────────────
+  if (!process.env.APPS_SCRIPT_URL) {
+    return NextResponse.json(
+      { error: "⚠️ APPS_SCRIPT_URL no está configurada en Vercel. Ve a Settings → Environment Variables y agégala." },
+      { status: 503 }
+    );
+  }
+
   try {
     const body = await req.json() as {
       items: CartItem[];

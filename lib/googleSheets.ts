@@ -211,8 +211,7 @@ export async function deductStock(items: CartItem[]): Promise<void> {
   const appsScriptUrl = process.env.APPS_SCRIPT_URL;
 
   if (!appsScriptUrl) {
-    console.warn("[Carmeli] APPS_SCRIPT_URL not set — stock deduction skipped");
-    return;
+    throw new Error("APPS_SCRIPT_URL no está configurada. Agrega la variable en Vercel → Settings → Environment Variables.");
   }
 
   const payload = items.map((item) => ({
