@@ -2,16 +2,16 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { useCartStore } from "@/store/cartStore";
 
 /**
  * Floating WhatsApp button — fixed bottom-right.
- * - On product pages (/product/[id]) it pre-fills the product name from the URL pathname.
- *   (The actual name is resolved via a data attribute injected by the product page.)
- * - On all other pages it opens a generic help message.
+ * Hidden when the cart/checkout drawer is open.
  */
 export default function WhatsAppButton() {
   const pathname = usePathname();
   const isProduct = pathname?.startsWith("/product/");
+  const { isOpen: cartIsOpen } = useCartStore();
   const phone = "525521068191";
   const defaultMessage = "Hola, me gustaría recibir información sobre Carmeli.";
   const [message, setMessage] = useState(defaultMessage);
@@ -22,7 +22,6 @@ export default function WhatsAppButton() {
       if (name) {
         setMessage(`Hola, me interesa el producto: *${name}*. ¿Pueden ayudarme?`);
       } else {
-        // Fallback using deduced slug
         const slug = pathname?.split("/product/")[1]?.split("?")[0] ?? "";
         if (slug) setMessage(`Hola, me interesa el producto con ID ${slug}. ¿Pueden ayudarme?`);
       }
@@ -30,6 +29,9 @@ export default function WhatsAppButton() {
       setMessage(defaultMessage);
     }
   }, [isProduct, pathname]);
+
+  // Hide when cart/checkout drawer is open
+  if (cartIsOpen) return null;
 
   const href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
@@ -63,7 +65,6 @@ export default function WhatsAppButton() {
         className="flex items-center justify-center w-13 h-13 rounded-full shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300"
         style={{ background: "#000", width: "52px", height: "52px" }}
       >
-        {/* WhatsApp icon (SVG) */}
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="26" height="26"

@@ -60,7 +60,7 @@ export default function Navbar() {
 
   const count = isMounted ? itemCount() : 0;
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  const isHome = pathname === "/" || pathname === "";
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +82,7 @@ export default function Navbar() {
             ? "bg-[var(--color-cream)]/95 backdrop-blur-md shadow-sm border-b border-[var(--color-stone-100)]"
             : "bg-transparent"
         }`}
+        style={{ '--nc': isHome && !scrolled ? '#ffffff' : 'var(--color-charcoal)' } as React.CSSProperties}
       >
         <div className="h-14 md:h-16 max-w-[1920px] mx-auto flex items-center px-4 md:px-8 lg:px-12">
 
