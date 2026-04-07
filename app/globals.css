@@ -113,19 +113,22 @@ button, input, textarea, select {
   padding-bottom: 2rem;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  /* Smooth iOS inertia scroll */
   -webkit-overflow-scrolling: touch;
-  /* Allow horizontal panning without blocking vertical scroll */
-  touch-action: pan-x;
-  /* Snap to items */
-  scroll-snap-type: x mandatory;
-  /* GPU-accelerated compositing layer */
+  /*
+   * pan-y: browser handles vertical scroll (page scroll)
+   * The CSS scroll-snap handles horizontal, no need to block vertical here.
+   * Previously pan-x was blocking vertical scroll when finger started on carousel.
+   */
+  touch-action: pan-y;
+  scroll-snap-type: x proximity;
   will-change: scroll-position;
-  /* Prevent layout shift during scroll */
-  contain: layout style;
 }
 .carousel-wrap::-webkit-scrollbar { display: none; }
-.carousel-wrap .carousel-item { scroll-snap-align: start; }
+.carousel-wrap .carousel-item {
+  scroll-snap-align: start;
+  /* Let the item itself handle touch without overriding parent */
+  touch-action: pan-x pan-y;
+}
 
 .carousel-wrap .carousel-item:first-child {
   margin-left: 1.25rem; /* = px-5 */

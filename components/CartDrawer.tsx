@@ -44,8 +44,37 @@ export default function CartDrawer() {
   const vipActive = isVip();
   const subtotalVal = subtotal();
   const shippingVal = shipping();
+  const isVendido = promoCode === 'VENDIDO' && vipCode === 'VENDIDO';
   
   const finalTotal = promoCode === 'PROBADOR' ? 300 : subtotalVal + shippingVal;
+
+  // ── VENDIDO: direct stock deduction, no payment/shipping ──────────────
+  const [vendidoLoading, setVendidoLoading] = useState(false);
+  const [vendidoSuccess, setVendidoSuccess] = useState(false);
+
+  const handleVendido = async () => {
+    setVendidoLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/vendido", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Error al registrar venta");
+      setVendidoSuccess(true);
+      clearCart();
+      setTimeout(() => {
+        setVendidoSuccess(false);
+        handleClose();
+      }, 2500);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Error al registrar venta");
+    } finally {
+      setVendidoLoading(false);
+    }
+  };
 
   const validateForm = (): boolean => {
     if (!shippingData.name.trim()) { setFormError("Por favor ingresa tu nombre."); return false; }
@@ -204,16 +233,42 @@ export default function CartDrawer() {
                       </div>
                     </div>
 
-                    {/* Go to checkout → switches view */}
-                    <motion.button
-                      onClick={() => setDrawerView("checkout")}
-                      whileTap={{ scale: 0.98 }}
-                      className="cursor-pointer w-full py-3.5 rounded-xl bg-[var(--color-charcoal)] text-[var(--color-cream)] font-sans text-xs tracking-[0.25em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
-                      Ir a pagar →
-                    </motion.button>
-                    <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
-                      Pago seguro con MercadoPago
-                    </p>
+                    {/* VENDIDO: special physical sale confirm */}
+                    {isVendido ? (
+                      <>
+                        {vendidoSuccess ? (
+                          <div className="w-full py-3.5 rounded-xl bg-emerald-500 text-white text-center font-sans text-sm tracking-wide">
+                            ✅ Venta registrada — inventario descontado
+                          </div>
+                        ) : (
+                          <motion.button
+                            onClick={handleVendido}
+                            disabled={vendidoLoading}
+                            whileTap={{ scale: 0.98 }}
+                            className="cursor-pointer w-full py-3.5 rounded-xl bg-emerald-600 text-white font-sans text-xs tracking-[0.25em] uppercase hover:bg-emerald-700 transition-colors duration-300 disabled:opacity-60"
+                          >
+                            {vendidoLoading ? "Registrando..." : "✅ Confirmar Venta Física"}
+                          </motion.button>
+                        )}
+                        <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
+                          Solo descuenta inventario · Sin cobro
+                        </p>
+                      </>
+                    ) : (
+                      /* Normal checkout → go to payment */
+                      <>
+                        <motion.button
+                          onClick={() => setDrawerView("checkout")}
+                          whileTap={{ scale: 0.98 }}
+                          className="cursor-pointer w-full py-3.5 rounded-xl bg-[var(--color-charcoal)] text-[var(--color-cream)] font-sans text-xs tracking-[0.25em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
+                          Ir a pagar →
+                        </motion.button>
+                        <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
+                          Pago seguro con MercadoPago
+                        </p>
+                      </>
+                    )}
+                    {error && <p className="text-xs text-red-500 text-center">{error}</p>}
                   </div>
                 )}
               </>

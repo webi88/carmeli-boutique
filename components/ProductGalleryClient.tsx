@@ -42,64 +42,33 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
   const images = product.images.length > 0 ? product.images : ["/placeholder.jpg"];
 
   // ── Native CSS scroll-snap slider ─────────────────────────────────────
+  // overflow-x-scroll + scroll-snap handles ALL touch swipe natively.
+  // No JS touch listeners needed — they would interfere with native scroll.
   const sliderRef = useRef<HTMLDivElement>(null);
 
-  // Scroll to a given slide index
+  // Programmatic scroll for arrows/dots
   const scrollToSlide = useCallback((idx: number) => {
     const el = sliderRef.current;
     if (!el) return;
     el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
   }, []);
 
-  // Track current slide via IntersectionObserver
+  // Track current slide index by watching scroll position
   useEffect(() => {
     const el = sliderRef.current;
     if (!el || images.length <= 1) return;
-    const slides = Array.from(el.children) as HTMLElement[];
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const idx = slides.indexOf(entry.target as HTMLElement);
-            if (idx !== -1) setSelectedImage(idx);
-          }
-        });
-      },
-      { root: el, threshold: 0.6 }
-    );
-    slides.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, [images.length]);
-
-  // Non-passive touchmove listener to prevent page scroll during horizontal swipe
-  useEffect(() => {
-    const el = sliderRef.current;
-    if (!el || images.length <= 1) return;
-    let startX = 0;
-    let startY = 0;
-    let isH = false;
-    const onStart = (e: TouchEvent) => {
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      isH = false;
+    const onScroll = () => {
+      const idx = Math.round(el.scrollLeft / el.clientWidth);
+      setSelectedImage(idx);
     };
-    const onMove = (e: TouchEvent) => {
-      const dx = Math.abs(e.touches[0].clientX - startX);
-      const dy = Math.abs(e.touches[0].clientY - startY);
-      if (!isH && dx > dy && dx > 8) isH = true;
-      if (isH) e.preventDefault();
-    };
-    el.addEventListener("touchstart", onStart, { passive: true });
-    el.addEventListener("touchmove", onMove, { passive: false });
-    return () => {
-      el.removeEventListener("touchstart", onStart);
-      el.removeEventListener("touchmove", onMove);
-    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
   }, [images.length]);
 
   const prevImage = () => { const next = selectedImage === 0 ? images.length - 1 : selectedImage - 1; scrollToSlide(next); };
   const nextImage = () => { const next = selectedImage === images.length - 1 ? 0 : selectedImage + 1; scrollToSlide(next); };
   const goToImage = (idx: number) => scrollToSlide(idx);
+
 
   const toggleAccordion = (key: "desc" | "ship" | "care") => {
     setOpenAccordion((prev) => (prev === key ? null : key));

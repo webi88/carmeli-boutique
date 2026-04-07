@@ -231,3 +231,42 @@ export async function deductStock(items: CartItem[]): Promise<void> {
     console.error("[Carmeli] Stock deduction failed:", res.status, await res.text());
   }
 }
+
+// ── Write (Sale Log) ─────────────────────────────────────────────────────────
+
+export interface SaleRecord {
+  orderId: string;
+  date: string;           // ISO string
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  address: string;
+  items: { name: string; sku: string; size: string; qty: number; price: number }[];
+  total: number;
+  paymentMethod: string;
+  status: string;
+  vipCode?: string;
+}
+
+/**
+ * Logs a sale to the "Ventas" sheet tab via Google Apps Script.
+ * The Apps Script appends a new row with all order details.
+ * Non-fatal: if APPS_SCRIPT_URL is not set, this is a no-op.
+ */
+export async function logSale(sale: SaleRecord): Promise<void> {
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL;
+  if (!appsScriptUrl) {
+    console.warn("[Carmeli] APPS_SCRIPT_URL not set — sale log skipped");
+    return;
+  }
+
+  const res = await fetch(appsScriptUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "logSale", sale }),
+  });
+
+  if (!res.ok) {
+    console.error("[Carmeli] Sale log failed:", res.status, await res.text());
+  }
+}
