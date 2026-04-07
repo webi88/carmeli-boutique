@@ -9,8 +9,8 @@ import { useRouter } from "next/navigation";
 
 // ── Configuración de video ──────────────────────────────────────────────────
 // Video de Cloudinary con zoom para recortar marca de agua de los bordes
-const HERO_VIDEO_URL = "https://res.cloudinary.com/dsx1gi6mt/video/upload/c_fill,g_center,z_1.15,q_auto/v1775199137/Women_walking_towards_202604030051_cdr9o1.mp4";
-const HERO_POSTER = "https://res.cloudinary.com/dsx1gi6mt/video/upload/c_fill,g_center,z_1.15,q_auto,f_jpg,so_1/v1775199137/Women_walking_towards_202604030051_cdr9o1.jpg";
+const HERO_VIDEO_URL = "https://res.cloudinary.com/dsx1gi6mt/video/upload/c_fill,g_center,z_1.15,q_auto,f_mp4/v1775524986/mujeres_carmeli_vq7qjy.mov";
+const HERO_POSTER = "https://res.cloudinary.com/dsx1gi6mt/video/upload/c_fill,g_center,z_1.15,q_auto,f_jpg,so_1/v1775524986/mujeres_carmeli_vq7qjy.jpg";
 
 export default function HeroSection() {
   const [query, setQuery] = useState("");
