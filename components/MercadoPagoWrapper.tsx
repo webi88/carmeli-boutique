@@ -61,7 +61,11 @@ export default function MercadoPagoWrapper({ initialization, onSubmit }: Mercado
         }
       `}</style>
       <Payment
-        initialization={{ amount: initialization.amount }}
+        initialization={{
+          amount: initialization.amount,
+          // Pre-fill payer email to suppress the email field in the brick
+          payer: { email: initialization.payer?.email ?? '' },
+        }}
         onSubmit={onSubmit}
         customization={{
           paymentMethods: {

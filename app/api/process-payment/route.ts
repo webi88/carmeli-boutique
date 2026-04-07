@@ -24,6 +24,14 @@ function getPayment(): Payment {
 }
 
 export async function POST(req: NextRequest) {
+  // ── Environment check ─────────────────────────────────────────────────
+  if (!process.env.MERCADOPAGO_ACCESS_TOKEN) {
+    return NextResponse.json(
+      { error: "El procesador de pagos no está configurado. Agrega MERCADOPAGO_ACCESS_TOKEN en las variables de entorno de Vercel." },
+      { status: 503 }
+    );
+  }
+
   try {
     const body = await req.json() as {
       formData: {

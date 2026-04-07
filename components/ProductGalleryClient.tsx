@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -41,36 +41,65 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
 
   const images = product.images.length > 0 ? product.images : ["/placeholder.jpg"];
 
-  // Touch swipe state
-  const touchStartX = useRef<number>(0);
-  const touchStartY = useRef<number>(0);
-  const isSwiping = useRef<boolean>(false);
+  // ── Native CSS scroll-snap slider ─────────────────────────────────────
+  const sliderRef = useRef<HTMLDivElement>(null);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-    isSwiping.current = false;
-  };
+  // Scroll to a given slide index
+  const scrollToSlide = useCallback((idx: number) => {
+    const el = sliderRef.current;
+    if (!el) return;
+    el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
+  }, []);
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const dx = Math.abs(e.touches[0].clientX - touchStartX.current);
-    const dy = Math.abs(e.touches[0].clientY - touchStartY.current);
-    if (dx > dy && dx > 5) {
-      isSwiping.current = true;
-      e.preventDefault(); // prevent page scroll while swiping horizontally
-    }
-  };
+  // Track current slide via IntersectionObserver
+  useEffect(() => {
+    const el = sliderRef.current;
+    if (!el || images.length <= 1) return;
+    const slides = Array.from(el.children) as HTMLElement[];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = slides.indexOf(entry.target as HTMLElement);
+            if (idx !== -1) setSelectedImage(idx);
+          }
+        });
+      },
+      { root: el, threshold: 0.6 }
+    );
+    slides.forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
+  }, [images.length]);
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!isSwiping.current) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    const dy = Math.abs(e.changedTouches[0].clientY - touchStartY.current);
-    if (Math.abs(dx) > 30 && dy < 80) {
-      if (dx < 0) nextImage();
-      else prevImage();
-    }
-    isSwiping.current = false;
-  };
+  // Non-passive touchmove listener to prevent page scroll during horizontal swipe
+  useEffect(() => {
+    const el = sliderRef.current;
+    if (!el || images.length <= 1) return;
+    let startX = 0;
+    let startY = 0;
+    let isH = false;
+    const onStart = (e: TouchEvent) => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      isH = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (!isH && dx > dy && dx > 8) isH = true;
+      if (isH) e.preventDefault();
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+    };
+  }, [images.length]);
+
+  const prevImage = () => { const next = selectedImage === 0 ? images.length - 1 : selectedImage - 1; scrollToSlide(next); };
+  const nextImage = () => { const next = selectedImage === images.length - 1 ? 0 : selectedImage + 1; scrollToSlide(next); };
+  const goToImage = (idx: number) => scrollToSlide(idx);
 
   const toggleAccordion = (key: "desc" | "ship" | "care") => {
     setOpenAccordion((prev) => (prev === key ? null : key));
@@ -97,9 +126,6 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
     if (!requireSize()) return;
     openCartAtCheckout(product, selectedSize!);
   };
-
-  const prevImage = () => setSelectedImage((i) => (i === 0 ? images.length - 1 : i - 1));
-  const nextImage = () => setSelectedImage((i) => (i === images.length - 1 ? 0 : i + 1));
 
   // Cross-sell: pick 1 product per recommended category
   const crossSellCats = CROSS_SELL_MAP[product.category] ?? ["Blusas", "Sacos", "Pantalones"];
@@ -147,45 +173,73 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
     <>
       {/* ── Mobile Layout ────────────────────────────────────────── */}
       <div className="lg:hidden">
-        {/* Mobile gallery — continuous slide, no fade */}
+        {/* Mobile gallery — CSS scroll-snap, no JS translate */}
         <div
-          className="relative aspect-[4/5] bg-[var(--color-stone-100)] overflow-hidden"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          style={{ touchAction: images.length > 1 ? "pan-y" : "auto" }}
+          ref={sliderRef}
+          className="relative aspect-[4/5] bg-[var(--color-stone-100)] overflow-x-scroll overflow-y-hidden"
+          style={{
+            scrollSnapType: "x mandatory",
+            display: "flex",
+            WebkitOverflowScrolling: "touch",
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+          }}
         >
-          {/* Slide track */}
-          <div
-            className="flex h-full"
-            style={{
-              transform: `translateX(-${selectedImage * 100}%)`,
-              width: `${images.length * 100}%`,
-              transition: isSwiping.current ? "none" : "transform 300ms ease-out",
-            }}
-          >
-            {images.map((img, i) => (
-              <div key={i} className="relative h-full shrink-0" style={{ width: `${100 / images.length}%` }}>
-                <Image src={img} alt={`${product.name} ${i + 1}`} fill className="object-cover" sizes="100vw" priority={i === 0} />
-              </div>
-            ))}
-          </div>
-          {images.length > 1 && (
-            <>
-              <button onClick={prevImage} className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10" aria-label="Anterior">
-                <ChevronLeft size={16} strokeWidth={1.5} />
-              </button>
-              <button onClick={nextImage} className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10" aria-label="Siguiente">
-                <ChevronRightIcon size={16} strokeWidth={1.5} />
-              </button>
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                {images.map((_, i) => (
-                  <button key={i} onClick={() => setSelectedImage(i)} className={`w-2 h-2 rounded-full transition-all ${i === selectedImage ? "bg-white scale-125" : "bg-white/50"}`} aria-label={`Imagen ${i + 1}`} />
-                ))}
-              </div>
-            </>
-          )}
+          {images.map((img, i) => (
+            <div
+              key={i}
+              style={{
+                scrollSnapAlign: "start",
+                flex: "0 0 100%",
+                width: "100%",
+                position: "relative",
+                height: "100%",
+              }}
+            >
+              <Image
+                src={img}
+                alt={`${product.name} ${i + 1}`}
+                fill
+                className="object-cover"
+                sizes="100vw"
+                priority={i === 0}
+              />
+            </div>
+          ))}
         </div>
+        {/* Prev / Next / Dot controls — absolutely positioned over slider */}
+        {images.length > 1 && (
+          <div className="relative">
+            <button
+              onClick={prevImage}
+              className="absolute left-3 -top-[50%] translate-y-[-50%] p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10"
+              style={{ marginTop: "-50%" }}
+              aria-label="Anterior"
+            >
+              <ChevronLeft size={16} strokeWidth={1.5} />
+            </button>
+            <button
+              onClick={nextImage}
+              className="absolute right-3 -top-[50%] translate-y-[-50%] p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10"
+              style={{ marginTop: "-50%" }}
+              aria-label="Siguiente"
+            >
+              <ChevronRightIcon size={16} strokeWidth={1.5} />
+            </button>
+            <div className="flex justify-center gap-2 py-2">
+              {images.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => goToImage(i)}
+                  className={`w-2 h-2 rounded-full transition-all ${
+                    i === selectedImage ? "bg-[var(--color-charcoal)] scale-125" : "bg-[var(--color-stone-300)]"
+                  }`}
+                  aria-label={`Imagen ${i + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Mobile product info */}
         <div className="px-5 pt-6 pb-10 space-y-5">
