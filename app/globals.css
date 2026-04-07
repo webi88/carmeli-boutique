@@ -145,23 +145,24 @@ button, input, textarea, select {
   }
 }
 
-/* ── Navbar: CSS variable --nc drives text color without JS flash ──
-   Default (non-home or scrolled): charcoal
-   Home + not scrolled: white — set BEFORE any JS runs via CSS attribute selectors
-   =====================================================================
-   The header element has:
-     data-home="true"   when pathname === "/"
-     data-scrolled="true" when scrollY > 30
-   All nav text elements use color: var(--nc) as inline style.
+/* ── Navbar: --nc CSS variable drives nav text color ──
+   DEFAULT: white (correct for home hero before JS hydration)
+   After React sets data-home and data-scrolled, color updates:
+   - Home + not scrolled → white
+   - Scrolled or non-home → charcoal
    ====================================================================== */
 .carmeli-navbar {
+  --nc: #ffffff; /* default white for home hero SSR */
+}
+/* After React hydration: non-home pages get charcoal */
+.carmeli-navbar[data-home="false"] {
   --nc: var(--color-charcoal);
 }
-/* Home + not yet scrolled → white text */
-.carmeli-navbar[data-home="true"]:not([data-scrolled="true"]) {
-  --nc: #ffffff;
+/* Scrolled state always gets charcoal */
+.carmeli-navbar[data-scrolled="true"] {
+  --nc: var(--color-charcoal);
 }
-/* Dropdown menus always stay dark regardless of nav state */
+/* Dropdown menus always stay dark */
 .carmeli-navbar ul a,
 .carmeli-navbar ul li,
 .carmeli-navbar ul span,

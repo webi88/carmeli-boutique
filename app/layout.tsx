@@ -46,6 +46,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es" className={`${marcellus.variable} ${inter.variable}`} suppressHydrationWarning>
       <body className="min-h-screen flex flex-col bg-[var(--color-cream)]">
         <Navbar />
+        {/* Runs synchronously right after Navbar HTML is in the DOM, before paint.
+            Sets data-home and --nc so the CSS rule fires correctly pre-hydration. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var h=document.querySelector(".carmeli-navbar");if(!h)return;var p=location.pathname;if(p==="/"||p===""){h.setAttribute("data-home","true");h.style.setProperty("--nc","#ffffff")}else{h.setAttribute("data-home","false");h.style.setProperty("--nc","var(--color-charcoal)")}})()`,
+          }}
+        />
         <CartDrawer />
         <WhatsAppButton />
         <main className="flex-1">{children}</main>

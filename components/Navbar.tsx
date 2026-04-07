@@ -75,8 +75,8 @@ export default function Navbar() {
   return (
     <>
       <header
-        data-home={isHome ? "true" : undefined}
-        data-scrolled={scrolled ? "true" : undefined}
+        data-home={isHome ? "true" : "false"}
+        data-scrolled={scrolled ? "true" : "false"}
         className={`carmeli-navbar fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
           scrolled
             ? "bg-[var(--color-cream)]/95 backdrop-blur-md shadow-sm border-b border-[var(--color-stone-100)]"
