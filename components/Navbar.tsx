@@ -132,7 +132,7 @@ export default function Navbar() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar productos..."
+                  placeholder="Buscar"
                   className="flex-1 text-xs font-sans text-[var(--color-charcoal)] bg-transparent focus:outline-none placeholder:text-[var(--color-stone-400)]"
                 />
                 <button type="button" onClick={() => { setSearchOpen(false); setSearchQuery(""); }}>
@@ -260,7 +260,7 @@ export default function Navbar() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Busca por nombre, categoría o colección..."
+                  placeholder="Buscar"
                   className="flex-1 font-sans text-sm text-[var(--color-charcoal)] bg-transparent focus:outline-none placeholder:text-[var(--color-stone-400)]"
                 />
                 <button
@@ -294,7 +294,7 @@ export default function Navbar() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar productos..."
+                  placeholder="Buscar"
                   className="flex-1 text-xs font-sans text-[var(--color-charcoal)] bg-transparent focus:outline-none placeholder:text-[var(--color-stone-400)]"
                 />
               </form>

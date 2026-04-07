@@ -115,20 +115,16 @@ button, input, textarea, select {
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
   /*
-   * pan-y: browser handles vertical scroll (page scroll)
-   * The CSS scroll-snap handles horizontal, no need to block vertical here.
-   * Previously pan-x was blocking vertical scroll when finger started on carousel.
+   * touch-action: auto — let the browser handle gesture direction naturally.
+   * Horizontal swipe → scrolls the carousel.
+   * Vertical swipe → scrolls the page.
+   * DO NOT use pan-x (blocks vertical) or pan-y (blocks horizontal).
    */
-  touch-action: pan-y;
+  touch-action: auto;
   scroll-snap-type: x proximity;
-  will-change: scroll-position;
 }
 .carousel-wrap::-webkit-scrollbar { display: none; }
-.carousel-wrap .carousel-item {
-  scroll-snap-align: start;
-  /* Let the item itself handle touch without overriding parent */
-  touch-action: pan-x pan-y;
-}
+.carousel-wrap .carousel-item { scroll-snap-align: start; }
 
 .carousel-wrap .carousel-item:first-child {
   margin-left: 1.25rem; /* = px-5 */
