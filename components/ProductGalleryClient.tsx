@@ -173,73 +173,78 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
     <>
       {/* ── Mobile Layout ────────────────────────────────────────── */}
       <div className="lg:hidden">
-        {/* Mobile gallery — CSS scroll-snap, no JS translate */}
-        <div
-          ref={sliderRef}
-          className="relative aspect-[4/5] bg-[var(--color-stone-100)] overflow-x-scroll overflow-y-hidden"
-          style={{
-            scrollSnapType: "x mandatory",
-            display: "flex",
-            WebkitOverflowScrolling: "touch",
-            scrollbarWidth: "none",
-            msOverflowStyle: "none",
-          }}
-        >
-          {images.map((img, i) => (
-            <div
-              key={i}
-              style={{
-                scrollSnapAlign: "start",
-                flex: "0 0 100%",
-                width: "100%",
-                position: "relative",
-                height: "100%",
-              }}
-            >
-              <Image
-                src={img}
-                alt={`${product.name} ${i + 1}`}
-                fill
-                className="object-cover"
-                sizes="100vw"
-                priority={i === 0}
-              />
-            </div>
-          ))}
-        </div>
-        {/* Prev / Next / Dot controls — absolutely positioned over slider */}
-        {images.length > 1 && (
-          <div className="relative">
-            <button
-              onClick={prevImage}
-              className="absolute left-3 -top-[50%] translate-y-[-50%] p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10"
-              style={{ marginTop: "-50%" }}
-              aria-label="Anterior"
-            >
-              <ChevronLeft size={16} strokeWidth={1.5} />
-            </button>
-            <button
-              onClick={nextImage}
-              className="absolute right-3 -top-[50%] translate-y-[-50%] p-2.5 bg-[var(--color-cream)]/80 backdrop-blur-sm rounded-full z-10"
-              style={{ marginTop: "-50%" }}
-              aria-label="Siguiente"
-            >
-              <ChevronRightIcon size={16} strokeWidth={1.5} />
-            </button>
-            <div className="flex justify-center gap-2 py-2">
-              {images.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => goToImage(i)}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    i === selectedImage ? "bg-[var(--color-charcoal)] scale-125" : "bg-[var(--color-stone-300)]"
-                  }`}
-                  aria-label={`Imagen ${i + 1}`}
+        {/* Mobile gallery — CSS scroll-snap */}
+        {/* Outer: establece el aspect-ratio y el espacio */}
+        <div className="relative w-full aspect-[4/5] bg-[var(--color-stone-100)]">
+          {/* Scroll container: absolute inset-0 para tener dimensiones explícitas */}
+          <div
+            ref={sliderRef}
+            className="absolute inset-0 overflow-x-scroll overflow-y-hidden"
+            style={{
+              display: "flex",
+              scrollSnapType: "x mandatory",
+              WebkitOverflowScrolling: "touch",
+              scrollbarWidth: "none",
+            }}
+          >
+            {images.map((img, i) => (
+              <div
+                key={i}
+                style={{
+                  flex: "0 0 100%",
+                  width: "100%",
+                  height: "100%",
+                  position: "relative",
+                  scrollSnapAlign: "start",
+                }}
+              >
+                <Image
+                  src={img}
+                  alt={`${product.name} ${i + 1}`}
+                  fill
+                  className="object-cover"
+                  sizes="100vw"
+                  priority={i === 0}
                 />
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
-        )}
+
+          {/* Controls superpuestos — dentro del wrapper con posición relativa */}
+          {images.length > 1 && (
+            <>
+              <button
+                onClick={prevImage}
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/70 backdrop-blur-sm rounded-full z-10 shadow"
+                aria-label="Anterior"
+              >
+                <ChevronLeft size={18} strokeWidth={1.5} />
+              </button>
+              <button
+                onClick={nextImage}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/70 backdrop-blur-sm rounded-full z-10 shadow"
+                aria-label="Siguiente"
+              >
+                <ChevronRightIcon size={18} strokeWidth={1.5} />
+              </button>
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                {images.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => goToImage(i)}
+                    className={`rounded-full transition-all duration-200 ${
+                      i === selectedImage
+                        ? "w-4 h-2 bg-white"
+                        : "w-2 h-2 bg-white/50"
+                    }`}
+                    aria-label={`Imagen ${i + 1}`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
 
         {/* Mobile product info */}
         <div className="px-5 pt-6 pb-10 space-y-5">
