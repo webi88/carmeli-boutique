@@ -10,7 +10,8 @@ export const revalidate = 60;
 
 async function getProductWithFallback(id: string): Promise<Product | null> {
   try {
-    return await getProductById(id);
+    // Decode in case SKU was URL-encoded (e.g. slashes, accents)
+    return await getProductById(decodeURIComponent(id));
   } catch {
     return null;
   }
@@ -65,7 +66,7 @@ export async function generateMetadata({
 // ── Static Params ──────────────────────────────────────────────────────────────
 export async function generateStaticParams() {
   const ids = await getAllProductIds();
-  return ids.map((id) => ({ id }));
+  return ids.map((id) => ({ id: encodeURIComponent(id) }));
 }
 
 // ── Page ────────────────────────────────────────────────────────────────────────

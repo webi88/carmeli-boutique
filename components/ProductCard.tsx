@@ -45,8 +45,9 @@ export default function ProductCard({ product }: ProductCardProps) {
       : null;
 
   const href = variants.length > 0
-    ? `/product/${variants[activeVariant]?.id ?? product.id}`
-    : `/product/${product.id}`;
+    ? `/product/${encodeURIComponent(variants[activeVariant]?.id ?? product.id)}`
+    : `/product/${encodeURIComponent(product.id)}`;
+
 
   return (
     <div className="product-card-root block">

@@ -84,6 +84,14 @@ export default function CartDrawer() {
     }
   };
 
+  const handleRemoveCoupon = () => {
+    setVipCode("");
+    setCouponDiscount(0, "");
+    setPromoCode("");
+    setCouponMsg(null);
+    setCouponStatus("idle");
+  };
+
   const vipActive   = isVip();
   const subtotalVal = subtotal();
   const shippingVal = shipping();
@@ -240,23 +248,37 @@ export default function CartDrawer() {
                       <label className="flex items-center gap-1.5 text-[10px] font-sans tracking-[0.2em] uppercase text-[var(--color-stone-600)]">
                         <Tag size={12} /> Código promo
                       </label>
-                      <div className="flex gap-2">
-                        <input type="text" value={promoCode}
-                          onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setCouponStatus("idle"); setCouponMsg(null); }}
-                          onKeyDown={(e) => e.key === "Enter" && handleApplyCode()}
-                          placeholder="MAMA15, TELEVISA20..."
-                          className="flex-1 border border-[var(--color-stone-200)] rounded-md px-3 py-2 text-xs font-sans tracking-widest bg-transparent text-[var(--color-charcoal)] placeholder:text-[var(--color-stone-400)] focus:outline-none focus:border-[var(--color-gold)] transition-colors" />
-                        <button onClick={handleApplyCode} disabled={couponStatus === "loading"}
-                          className="cursor-pointer px-4 py-2 rounded-md bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.15em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300 disabled:opacity-60">
-                          {couponStatus === "loading" ? "..." : "Aplicar"}
-                        </button>
-                      </div>
-                      {couponMsg && (
-                        <p className={`text-[11px] font-sans ${couponStatus === "ok" ? "text-emerald-600" : "text-red-500"}`}>
-                          {couponMsg}
-                        </p>
+
+                      {/* Active coupon chip */}
+                      {vipCode && couponDiscount >= 0 && couponStatus === "ok" ? (
+                        <div className="flex items-center justify-between px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200">
+                          <span className="text-[11px] font-sans text-emerald-700 font-medium">
+                            ✓ {vipCode}{couponDiscount > 0 ? ` — ${couponDiscount}% off` : " — venta física"}
+                          </span>
+                          <button onClick={handleRemoveCoupon}
+                            className="ml-3 text-emerald-500 hover:text-red-500 transition-colors text-xs leading-none cursor-pointer"
+                            aria-label="Quitar cupón">
+                            ✕
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <input type="text" value={promoCode}
+                            onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setCouponStatus("idle"); setCouponMsg(null); }}
+                            onKeyDown={(e) => e.key === "Enter" && handleApplyCode()}
+                            placeholder="Aplicar un cupón"
+                            className="flex-1 border border-[var(--color-stone-200)] rounded-md px-3 py-2 text-xs font-sans tracking-widest bg-transparent text-[var(--color-charcoal)] placeholder:text-[var(--color-stone-400)] focus:outline-none focus:border-[var(--color-gold)] transition-colors" />
+                          <button onClick={handleApplyCode} disabled={couponStatus === "loading"}
+                            className="cursor-pointer px-4 py-2 rounded-md bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.15em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300 disabled:opacity-60">
+                            {couponStatus === "loading" ? "..." : "Aplicar"}
+                          </button>
+                        </div>
+                      )}
+                      {couponMsg && couponStatus === "error" && (
+                        <p className="text-[11px] font-sans text-red-500">{couponMsg}</p>
                       )}
                     </div>
+
 
                     {/* Price summary */}
                     <div className="space-y-2 pt-1">
