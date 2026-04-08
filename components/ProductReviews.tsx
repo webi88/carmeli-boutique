@@ -1,6 +1,6 @@
-// ── ProductReviews — sección de reseñas con datos predeterminados ─────────────
-// Las reseñas se generan de forma determinista a partir del ID del producto,
-// así siempre aparecen las mismas reseñas para el mismo producto.
+// ── ProductReviews — reseñas deterministas por producto ───────────────────────
+// Nombres, textos y ratings en pools SEPARADOS para máxima variedad.
+// Cada producto siempre muestra las mismas reseñas (hash determinista del ID).
 
 interface Review {
   name: string;
@@ -9,76 +9,133 @@ interface Review {
   date: string;
 }
 
-// Pool de reseñas realistas
-const REVIEW_POOL: (Omit<Review, "date">)[] = [
-  { name: "Andrea López",      rating: 5,   text: "Me llegó super rápido y la tela es muy bonita 💕 ya quiero el otro color" },
-  { name: "Bertha Santiago",   rating: 4.5, text: "La talla me quedó perfecta. Se ve muy elegante para trabajo" },
-  { name: "Fernanda Gómez",    rating: 5,   text: "Muy bonita prenda, ya es mi segunda compra en Carmeli y siempre quedo satisfecha" },
-  { name: "Macarena García",   rating: 5,   text: "Hermosa!! La recomiendo al 100, la calidad es excelente" },
-  { name: "Cristina Ortega",   rating: 4.5, text: "Me encantó, aunque tardó un poquito más el envío de lo esperado" },
-  { name: "Valeria Reyes",     rating: 5,   text: "La tela no se arruga fácil, ideal para viajes. 10/10" },
-  { name: "Daniela Hernández", rating: 5,   text: "Perfecta para una cena, me la compré en negro y wow 🖤" },
-  { name: "Patricia Morales",  rating: 4.5, text: "Muy linda, le queda bien a mi tipo de cuerpo. Muy buena calidad" },
-  { name: "Sofía Rojas",       rating: 5,   text: "Se ve cara pero el precio es muy accesible. Excelente relación calidad-precio" },
-  { name: "Mariana Torres",    rating: 5,   text: "Ya la recompré en otro color 😍 me encanta cómo cae" },
-  { name: "Alejandra Vega",    rating: 4.5, text: "La recibí muy bien empacada y la calidad supera mis expectativas" },
-  { name: "Carmen Ruiz",       rating: 5,   text: "Bonita pero pidan una talla menos si son entre tallas" },
-  { name: "Isabel Mendoza",    rating: 5,   text: "Me la compré para el día de las madres y mi mamá quedó encantada" },
-  { name: "Lorena Castillo",   rating: 4.5, text: "Combina con todo, muy versátil. La atención al cliente también muy bien" },
-  { name: "Gabriela Flores",   rating: 5,   text: "La calidad es increíble, no se compara con otras tiendas online" },
+// Pool de nombres de clientes (estilo latino, ningún apellido ligado a un texto)
+const NAMES = [
+  "Andrea López", "Bertha Santiago", "Fernanda Gómez", "Macarena García",
+  "Cristina Ortega", "Valeria Reyes", "Daniela Hernández", "Patricia Morales",
+  "Sofía Rojas", "Mariana Torres", "Alejandra Vega", "Carmen Ruiz",
+  "Isabel Mendoza", "Lorena Castillo", "Gabriela Flores", "Lucía Ramírez",
+  "Mónica Jiménez", "Karla Sánchez", "Diana Herrera", "Rosa Núñez",
 ];
 
-// Fechas predeterminadas (recientes)
+// Pool de textos genéricos — sin mención de tipo de prenda específica
+const TEXTS = [
+  "Me llegó rapido y la tela es muy bonita 💕",
+  "La talla me quedó perfecta, se ve muy elegante",
+  "Muy bonita, ya es mi segunda compra aquí y siempre quedo satisfecha",
+  "Hermosa!! La recomiendo al 100, la calidad es excelente",
+  "Me encantó aunque tardó un poquito más el envío de lo esperado",
+  "La tela no se arruga fácil, ideal para viajes ✔️",
+  "Perfecta para una cena especial, quedé encantada 🖤",
+  "Muy linda, le queda bien a mi tipo de cuerpo. Muy buena calidad",
+  "Se ve cara pero el precio es muy accesible. Ampliamente recomendada",
+  "Ya la recompré en otro color 😍 me encanta cómo cae",
+  "La recibí muy bien empacada y la calidad supera mis expectativas",
+  "Pidan una talla menos si son entre tallas, por lo demás perfecta",
+  "Me la compré para regalar y quedó encantada con ella",
+  "Combina con todo, muy versátil. La atención al cliente también muy bien",
+  "La calidad es increíble, no se compara con otras tiendas online",
+  "La tela se siente premium, muy suave al tacto",
+  "Justo lo que buscaba, estoy muy contenta con mi compra",
+  "El color en persona es aún más bonito que en las fotos",
+  "Me la puse al día siguiente que llegó, no me la quería quitar jaja",
+  "Excelente relación calidad-precio, volvería a comprar sin dudarlo",
+  "Muy buen acabado, los detalles se ven de calidad",
+  "Llevaba tiempo buscando algo así, me encantó cuando lo vi",
+  "La recomendé a mis amigas y ya la compraron también 😂",
+  "El envío llegó bien protegido y en perfecto estado",
+  "Ya quiero la siguiente colección 😍",
+  "Muyyy bonita, 5 estrellas sin pensarlo",
+  "Ideal para el trabajo y también para salir. Muy versátil",
+  "No decepciona, todo tal y como se ve en las fotos",
+  "Mi favorita de todas las que he comprado en Carmeli",
+  "Me la compré con miedo porque compro muy poco online pero queé bien 😊",
+  "Muy buena calidad para el precio. Definitivamente regreso",
+  "Llegó antes de lo esperado, eso me encantó",
+  "El empaque muy detallado, se nota que cuidan cada pedido",
+  "Tela muy cómoda, puedo usarla todo el día sin problema",
+  "Mis amigas me preguntaron dónde la había comprado 😄",
+];
+
+// Pool de ratings (todos entre 4.5-5.0)
+const RATINGS = [5, 5, 5, 4.5, 5, 4.8, 5, 4.7, 5, 4.5];
+
+// Fechas recientes
 const DATES = [
-  "Hace 2 días", "Hace 5 días", "Hace 1 semana", "Hace 2 semanas",
-  "Hace 3 semanas", "Hace 1 mes", "Hace 6 semanas",
+  "Hace 2 días", "Hace 4 días", "Hace 1 semana", "Hace 10 días",
+  "Hace 2 semanas", "Hace 3 semanas", "Hace 1 mes", "Hace 6 semanas",
 ];
 
-// Hash simple determinista basado en string
-function simpleHash(str: string): number {
-  let hash = 5381;
+// Hash de 32 bits usando djb2 — distribución uniforme
+function hash32(str: string): number {
+  let h = 5381;
   for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash) + str.charCodeAt(i);
-    hash = hash >>> 0; // unsigned 32-bit
+    h = Math.imul(h, 33) ^ str.charCodeAt(i);
   }
-  return hash;
+  return h >>> 0; // unsigned
+}
+
+// Segunda función hash para evitar colisiones en la selección de textos
+function hash32b(str: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
 }
 
 function StarRating({ rating }: { rating: number }) {
-  const full  = Math.floor(rating);
-  const half  = rating % 1 >= 0.25 && rating % 1 < 0.75;
-  const empty = 5 - full - (half ? 1 : 0);
-
   return (
     <span className="flex items-center gap-0.5" aria-label={`${rating} de 5 estrellas`}>
-      {Array.from({ length: full  }).map((_, i) => <span key={`f${i}`} className="text-[var(--color-gold)] text-sm">★</span>)}
-      {half && <span className="text-[var(--color-gold)] text-sm">½</span>}
-      {Array.from({ length: empty }).map((_, i) => <span key={`e${i}`} className="text-[var(--color-stone-300)] text-sm">★</span>)}
+      {[1, 2, 3, 4, 5].map((star) => {
+        const filled = rating >= star;
+        const half   = !filled && rating >= star - 0.5;
+        return (
+          <span
+            key={star}
+            className={
+              filled || half
+                ? "text-[var(--color-gold)] text-sm leading-none"
+                : "text-[var(--color-stone-300)] text-sm leading-none"
+            }
+          >
+            {half ? "½" : "★"}
+          </span>
+        );
+      })}
     </span>
   );
 }
 
 export default function ProductReviews({ productId }: { productId: string }) {
-  const h = simpleHash(productId);
+  const h1 = hash32(productId);
+  const h2 = hash32b(productId);
 
-  // 70% de los productos tienen reseñas
-  if (h % 10 >= 7) return null;
+  // 70 % de los productos tienen reseñas
+  if (h1 % 10 >= 7) return null;
 
   // Cuántas reseñas: 2, 3 o 4
-  const count = 2 + (h % 3);
+  const count = 2 + (h1 % 3);
 
   const reviews: Review[] = Array.from({ length: count }, (_, i) => {
-    const poolIdx = (h + i * 7) % REVIEW_POOL.length;
-    const dateIdx = (h + i * 3) % DATES.length;
+    // Cada slot usa una combinación diferente de las dos funciones hash
+    // y primos distintos para garantizar independencia entre nombre y texto
+    const nameIdx   = (h1 + i * 31)  % NAMES.length;
+    const textIdx   = (h2 + i * 53)  % TEXTS.length;
+    const ratingIdx = (h1 + i * 17)  % RATINGS.length;
+    const dateIdx   = (h2 + i * 11)  % DATES.length;
+
     return {
-      ...REVIEW_POOL[poolIdx],
-      date: DATES[dateIdx],
+      name:   NAMES[nameIdx],
+      text:   TEXTS[textIdx],
+      rating: RATINGS[ratingIdx],
+      date:   DATES[dateIdx],
     };
   });
 
-  // Promedio de calificación
   const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
-  const avgDisplay = avg % 1 === 0 ? `${avg}.0` : avg.toFixed(1);
+  const avgDisplay = Number.isInteger(avg) ? `${avg}.0` : avg.toFixed(1);
 
   return (
     <div className="border-t border-[var(--color-stone-100)] pt-6 mt-2 space-y-5">
@@ -94,13 +151,12 @@ export default function ProductReviews({ productId }: { productId: string }) {
         </span>
       </div>
 
-      {/* Review cards */}
+      {/* Review list */}
       <div className="space-y-4">
         {reviews.map((r, i) => (
           <div key={i} className="space-y-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                {/* Avatar initials */}
                 <span
                   className="w-6 h-6 rounded-full flex items-center justify-center font-sans text-[9px] font-semibold text-white flex-shrink-0"
                   style={{ backgroundColor: "#c8a97e" }}
@@ -112,9 +168,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
               <span className="font-sans text-[10px] text-[var(--color-stone-400)]">{r.date}</span>
             </div>
             <StarRating rating={r.rating} />
-            <p className="font-sans text-[13px] text-[var(--color-stone-600)] leading-relaxed">
-              {r.text}
-            </p>
+            <p className="font-sans text-[13px] text-[var(--color-stone-600)] leading-relaxed">{r.text}</p>
             {i < reviews.length - 1 && <hr className="border-[var(--color-stone-100)] mt-3" />}
           </div>
         ))}
