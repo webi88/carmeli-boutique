@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  POST /api/webhooks/payment-success
 //  Sends TWO transactional emails via Resend:
-//  1. Customer receipt — confirmation, items, shipping address
-//  2. Admin alert     — full order details, sent to carmen@carmeli.mx
+//  1. Customer receipt — confirmation, items, shipping address + tracking
+//  2. Admin alert     — full order details + Skydropx label URL
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
@@ -55,7 +55,7 @@ function baseWrapper(content: string): string {
         <tr>
           <td style="background:#F2EDE7;padding:20px 40px;text-align:center;border-top:1px solid #EDE8E2;">
             <p style="margin:0;font-size:11px;color:#A89F95;letter-spacing:0.15em;">
-              carmeli.mx · Almacén Santa Fe, CDMX · 5521068191
+              carmeli.mx · Jesús del Monte, EdoMex · 5521068191
             </p>
           </td>
         </tr>
@@ -93,6 +93,19 @@ function itemsTable(items: CartItem[]): string {
   </table>`;
 }
 
+// ── Build tracking URL for known carriers ─────────────────────────────────────
+function getTrackingUrl(carrier: string | null | undefined, trackingNumber: string): string {
+  const c = (carrier ?? "").toLowerCase();
+  if (c.includes("estafeta")) return `https://www.estafeta.com/rastreo?waybill=${trackingNumber}`;
+  if (c.includes("fedex"))    return `https://www.fedex.com/apps/fedextrack/?tracknumbers=${trackingNumber}`;
+  if (c.includes("dhl"))      return `https://www.dhl.com/mx-es/home/rastreo.html?tracking-id=${trackingNumber}`;
+  if (c.includes("redpack"))  return `https://www.redpack.com.mx/es/rastreo/?guia=${trackingNumber}`;
+  if (c.includes("sendex"))   return `https://www.sendex.mx/rastreo?guia=${trackingNumber}`;
+  if (c.includes("j&t") || c.includes("jet")) return `https://www.jet.com.mx/rastreo?guide=${trackingNumber}`;
+  // Fallback: Google search
+  return `https://www.google.com/search?q=rastreo+${encodeURIComponent(carrier ?? "")}+${trackingNumber}`;
+}
+
 // ── Customer Receipt HTML ──────────────────────────────────────────────────────
 function buildCustomerEmail(params: {
   address: ShippingAddress;
@@ -100,18 +113,35 @@ function buildCustomerEmail(params: {
   total: number;
   paymentId: string | number;
   vipCode: string;
+  trackingNumber?: string | null;
+  carrier?: string | null;
 }): string {
-  const { address, items, total, paymentId, vipCode } = params;
+  const { address, items, total, paymentId, vipCode, trackingNumber, carrier } = params;
   const subtotal = items.reduce((s, ci) => s + ci.product.price * ci.quantity, 0);
   const shipping = subtotal >= 3000 ? 0 : 150;
   const isVip = vipCode === "PROBADOR";
+
+  const trackingBlock = trackingNumber
+    ? `<div style="background:#F0F7F0;padding:20px;margin-top:16px;border-left:3px solid #27ae60;">
+      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#A89F95;">Tu envío está en camino 🚚</p>
+      <p style="margin:0 0 12px;font-size:13px;color:#1C1917;">
+        ${carrier ?? "Paquetería"} · Número de rastreo: <strong>${trackingNumber}</strong>
+      </p>
+      <a href="${getTrackingUrl(carrier, trackingNumber)}" target="_blank"
+        style="display:inline-block;background:#1C1917;color:#FAF8F5;padding:10px 22px;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;text-decoration:none;">
+        Rastrear mi pedido →
+      </a>
+    </div>`
+    : `<div style="background:#FAF8F5;padding:16px 20px;margin-top:16px;border-left:3px solid #C9A96E;">
+      <p style="margin:0;font-size:13px;color:#6E655C;">📦 Tu pedido está siendo preparado con cariño. Te notificaremos cuando sea enviado.</p>
+    </div>`;
 
   const content = `
     <h2 style="font-family:Georgia,serif;font-size:24px;font-weight:400;margin:0 0 8px;letter-spacing:0.05em;">
       ¡Gracias por tu compra, ${address.fullName.split(" ")[0]}! 🎀
     </h2>
     <p style="font-size:13px;color:#6E655C;margin:0 0 28px;line-height:1.6;">
-      Recibimos tu pedido y lo estamos preparando con todo el cariño. Te avisaremos cuando sea enviado.
+      Recibimos tu pedido y lo estamos preparando con todo el cariño.
     </p>
 
     <div style="background:#FAF8F5;padding:16px 20px;border-left:3px solid #C9A96E;margin-bottom:28px;">
@@ -150,6 +180,8 @@ function buildCustomerEmail(params: {
       </p>
     </div>
 
+    ${trackingBlock}
+
     <p style="font-size:13px;color:#6E655C;margin:28px 0 0;line-height:1.6;">
       Si tienes alguna duda, responde a este correo o escríbenos al <a href="https://wa.me/525521068191" style="color:#C9A96E;">5521068191</a>.
     </p>`;
@@ -165,8 +197,21 @@ function buildAdminEmail(params: {
   paymentId: string | number;
   vipCode: string;
   status: string;
+  trackingNumber?: string | null;
+  labelUrl?: string | null;
+  carrier?: string | null;
 }): string {
-  const { address, items, total, paymentId, vipCode, status } = params;
+  const { address, items, total, paymentId, vipCode, status, trackingNumber, labelUrl, carrier } = params;
+
+  const shipBlock = trackingNumber
+    ? `<div style="background:#F0F7F0;padding:16px 20px;margin-top:20px;border-left:3px solid #27ae60;">
+      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#A89F95;">Envío generado ✅</p>
+      <p style="margin:0;font-size:14px;font-weight:bold;color:#1C1917;">${carrier ?? ""} — Tracking: ${trackingNumber}</p>
+      ${labelUrl ? `<a href="${labelUrl}" style="color:#C9A96E;font-size:12px;display:inline-block;margin-top:6px;">📋 Descargar guía de envío</a>` : ""}
+    </div>`
+    : `<p style="font-size:12px;color:#A89F95;margin:20px 0 0;">
+      ⚠️ Guía Skydropx no generada automáticamente — verificar manualmente.
+    </p>`;
 
   const content = `
     <h2 style="font-family:Georgia,serif;font-size:22px;font-weight:400;margin:0 0 6px;">
@@ -199,9 +244,10 @@ function buildAdminEmail(params: {
       <p style="margin:4px 0 0;font-size:24px;font-family:Georgia,serif;">${fmt(total)}</p>
     </div>
 
-    <p style="font-size:12px;color:#A89F95;margin:20px 0 0;">
-      ✅ Stock descontado automáticamente en Google Sheets.<br/>
-      Generar etiqueta Skydropx cuando esté listo para envío.
+    ${shipBlock}
+
+    <p style="font-size:12px;color:#A89F95;margin:12px 0 0;">
+      ✅ Stock descontado automáticamente en Google Sheets.
     </p>`;
 
   return baseWrapper(content);
@@ -211,15 +257,19 @@ function buildAdminEmail(params: {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json() as {
-      paymentId: string | number;
-      status: string;
-      items: CartItem[];
-      address: ShippingAddress;
-      total: number;
-      vipCode: string;
+      paymentId:       string | number;
+      status:          string;
+      items:           CartItem[];
+      address:         ShippingAddress;
+      total:           number;
+      vipCode:         string;
+      trackingNumber?: string | null;
+      labelUrl?:       string | null;
+      carrier?:        string | null;
     };
 
-    const { paymentId, status, items, address, total, vipCode } = body;
+    const { paymentId, status, items, address, total, vipCode,
+            trackingNumber, labelUrl, carrier } = body;
 
     if (!address?.email || !items?.length) {
       return NextResponse.json({ error: "Missing data" }, { status: 400 });
@@ -231,13 +281,13 @@ export async function POST(req: NextRequest) {
         from: FROM_EMAIL,
         to: [address.email],
         subject: `🎀 Confirmación de compra Carmeli · #${paymentId}`,
-        html: buildCustomerEmail({ address, items, total, paymentId, vipCode }),
+        html: buildCustomerEmail({ address, items, total, paymentId, vipCode, trackingNumber, carrier }),
       }),
       getResend().emails.send({
         from: FROM_EMAIL,
         to: [ADMIN_EMAIL],
         subject: `🛍️ Nuevo pedido · ${address.fullName} · ${fmt(total)} · #${paymentId}`,
-        html: buildAdminEmail({ address, items, total, paymentId, vipCode, status }),
+        html: buildAdminEmail({ address, items, total, paymentId, vipCode, status, trackingNumber, labelUrl, carrier }),
       }),
     ]);
 
