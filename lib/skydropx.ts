@@ -1,0 +1,211 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  lib/skydropx.ts
+//  Skydropx API integration — OAuth2 token + automatic shipment creation.
+//  Pickup address lives ONLY in environment variables (never in the UI).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BASE = "https://api-pro.skydropx.com";
+
+// ── Token cache (valid 2h) ────────────────────────────────────────────────────
+let cachedToken: string | null = null;
+let tokenExpiresAt = 0;
+
+async function getBearerToken(): Promise<string> {
+  if (cachedToken && Date.now() < tokenExpiresAt - 60_000) {
+    return cachedToken;
+  }
+
+  const res = await fetch(`${BASE}/api/v1/oauth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type:    "client_credentials",
+      client_id:     process.env.SKYDROPX_CLIENT_ID!,
+      client_secret: process.env.SKYDROPX_CLIENT_SECRET!,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Skydropx token error: ${err}`);
+  }
+
+  const data = await res.json() as { access_token: string; expires_in: number };
+  cachedToken = data.access_token;
+  tokenExpiresAt = Date.now() + data.expires_in * 1000;
+  return cachedToken;
+}
+
+// ── Origin address — from env vars, never exposed to the client ───────────────
+function getOriginAddress() {
+  return {
+    name:         process.env.SKYDROPX_PICKUP_NAME    ?? "Carmeli",
+    company:      "Carmeli Boutique",
+    address1:     `${process.env.SKYDROPX_PICKUP_STREET} #${process.env.SKYDROPX_PICKUP_NUMBER}`,
+    address2:     process.env.SKYDROPX_PICKUP_APARTMENT ?? "",
+    city:         process.env.SKYDROPX_PICKUP_CITY    ?? "",
+    province:     process.env.SKYDROPX_PICKUP_STATE   ?? "",
+    zip:          process.env.SKYDROPX_PICKUP_ZIP     ?? "",
+    country:      "MX",
+    phone:        process.env.SKYDROPX_PICKUP_PHONE   ?? "",
+    email:        "hola@carmeli.mx",
+  };
+}
+
+export interface CustomerAddress {
+  fullName:  string;
+  street:    string;
+  colonia:   string;
+  city:      string;
+  state:     string;
+  zip:       string;
+  phone:     string;
+  email:     string;
+}
+
+// ── Standard parcel dimensions for clothing ───────────────────────────────────
+const PARCEL = {
+  weight: 0.8,  // kg — average for 1-2 garments
+  height: 5,    // cm
+  width:  30,   // cm
+  length: 35,   // cm
+};
+
+interface SkydropxShipmentResult {
+  trackingNumber: string | null;
+  labelUrl:       string | null;
+  carrier:        string | null;
+  service:        string | null;
+  cost:           number | null;
+  rawShipment:    unknown;
+}
+
+/**
+ * Creates a Skydropx shipment automatically:
+ * 1. Gets OAuth token
+ * 2. Creates a quotation (origin → destination)
+ * 3. Polls for the cheapest available rate
+ * 4. Creates the shipment
+ * Returns tracking info.
+ */
+export async function createSkydropxShipment(
+  destination: CustomerAddress,
+  orderRef?: string,
+): Promise<SkydropxShipmentResult> {
+  const token  = await getBearerToken();
+  const origin = getOriginAddress();
+
+  const headers = {
+    "Content-Type":  "application/json",
+    "Authorization": `Bearer ${token}`,
+  };
+
+  // ── 1. Create quotation ───────────────────────────────────────────────────
+  const quotationBody = {
+    address_from: {
+      name:         origin.name,
+      company:      origin.company,
+      address1:     origin.address1,
+      address2:     origin.address2,
+      city:         origin.city,
+      province:     origin.province,
+      zip:          origin.zip,
+      country:      origin.country,
+      phone:        origin.phone,
+      email:        origin.email,
+    },
+    address_to: {
+      name:         destination.fullName,
+      address1:     destination.street,
+      address2:     destination.colonia,
+      city:         destination.city,
+      province:     destination.state,
+      zip:          destination.zip,
+      country:      "MX",
+      phone:        destination.phone,
+      email:        destination.email,
+    },
+    parcel: PARCEL,
+  };
+
+  const quotRes = await fetch(`${BASE}/api/v1/quotations`, {
+    method:  "POST",
+    headers,
+    body:    JSON.stringify(quotationBody),
+  });
+
+  if (!quotRes.ok) {
+    const err = await quotRes.text();
+    throw new Error(`Skydropx quotation error: ${err}`);
+  }
+
+  const quotData = await quotRes.json() as { data: { id: string; attributes: { is_completed: boolean } } };
+  const quotationId = quotData.data.id;
+
+  // ── 2. Poll for rates until is_completed = true (max 10s) ────────────────
+  let rates: { id: string; attributes: { total_price: string; carrier_name: string; service_name: string } }[] = [];
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await new Promise((r) => setTimeout(r, 2000)); // wait 2s
+
+    const rateRes = await fetch(`${BASE}/api/v1/quotations/${quotationId}`, { headers });
+    const rateData = await rateRes.json() as {
+      data: { attributes: { is_completed: boolean } };
+      included: typeof rates;
+    };
+
+    if (rateData.data?.attributes?.is_completed) {
+      rates = rateData.included ?? [];
+      break;
+    }
+  }
+
+  if (!rates.length) {
+    throw new Error("Skydropx: no rates returned after polling");
+  }
+
+  // ── 3. Select the cheapest rate ───────────────────────────────────────────
+  const cheapest = rates.sort(
+    (a, b) => parseFloat(a.attributes.total_price) - parseFloat(b.attributes.total_price)
+  )[0];
+
+  // ── 4. Create shipment ────────────────────────────────────────────────────
+  const shipBody = {
+    quotation_id: quotationId,
+    rate_id:      cheapest.id,
+    ...(orderRef ? { reference: orderRef } : {}),
+  };
+
+  const shipRes = await fetch(`${BASE}/api/v1/shipments`, {
+    method:  "POST",
+    headers,
+    body:    JSON.stringify(shipBody),
+  });
+
+  if (!shipRes.ok) {
+    const err = await shipRes.text();
+    throw new Error(`Skydropx shipment creation error: ${err}`);
+  }
+
+  const shipData = await shipRes.json() as {
+    data: {
+      attributes: {
+        tracking_number?: string;
+        label_url?:      string;
+        carrier_name?:   string;
+        service_name?:   string;
+        total_price?:    number;
+      };
+    };
+  };
+
+  const attrs = shipData.data?.attributes ?? {};
+
+  return {
+    trackingNumber: attrs.tracking_number ?? null,
+    labelUrl:       attrs.label_url       ?? null,
+    carrier:        attrs.carrier_name    ?? cheapest.attributes.carrier_name,
+    service:        attrs.service_name    ?? cheapest.attributes.service_name,
+    cost:           attrs.total_price     ?? parseFloat(cheapest.attributes.total_price),
+    rawShipment:    shipData,
+  };
+}
