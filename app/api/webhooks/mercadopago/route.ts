@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     let labelUrl:       string | null = null;
     let carrier:        string | null = null;
 
-    if (metadata.address && process.env.SKYDROPX_CLIENT_ID) {
+    if (metadata.address && process.env.SKYDROPX_API_KEY) {
       try {
         const shipment = await createSkydropxShipment(
           metadata.address,

@@ -20,8 +20,8 @@ async function getBearerToken(): Promise<string> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type:    "client_credentials",
-      client_id:     process.env.SKYDROPX_CLIENT_ID!,
-      client_secret: process.env.SKYDROPX_CLIENT_SECRET!,
+      client_id:     process.env.SKYDROPX_API_KEY!,      // same as CLIENT_ID in Skydropx docs
+      client_secret: process.env.SKYDROPX_API_SECRET!,   // same as CLIENT_SECRET in Skydropx docs
     }),
   });
 
