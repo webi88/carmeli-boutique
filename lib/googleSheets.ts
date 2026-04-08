@@ -83,9 +83,10 @@ function rowToProduct(row: string[]): Product {
 
   const num = String(row[0] ?? "").trim();
   const rawSku = String(row[1] ?? "").trim();
-  // Skip broken formula results like #VALUE!, #REF!, #N/A etc.
+  // NUM is always the unique ID — SKUs are duplicated across the Sheet
+  // SKU is stored for display only (shown on product page)
   const sku = rawSku.startsWith("#") ? "" : rawSku;
-  const id  = sku || num; // SKU preferred, fallback to NUM
+  const id  = num; // Always use NUM — it is the only guaranteed-unique field
 
   const basePrice   = toFloat(row[12]);
   // Google Sheets gviz API returns percentage-formatted cells as decimals (e.g. 10% → 0.1)
@@ -104,6 +105,7 @@ function rowToProduct(row: string[]): Product {
 
   return {
     id,
+    sku:           sku || undefined,   // display only — not used for routing
     name:          String(row[2] ?? "").trim(),
     description:   String(row[3] ?? "").trim() || undefined,
     brand:         String(row[4] ?? "").trim() || undefined,

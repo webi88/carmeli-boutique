@@ -237,7 +237,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             </div>
             {/* SKU + Marca + WhatsApp share */}
             <div className="flex items-center gap-4 mt-2">
-              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">{product.id}</span></span>
+              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">{product.sku ?? product.id}</span></span>
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">{product.brand || 'Carmeli'}</span></span>
               <a
                 href="#"
@@ -300,7 +300,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             </div>
             {/* SKU + Marca + WhatsApp share */}
             <div className="flex items-center gap-5">
-              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">{product.id}</span></span>
+              <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">{product.sku ?? product.id}</span></span>
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">{product.brand || 'Carmeli'}</span></span>
               <a
                 href="#"

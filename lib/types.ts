@@ -13,7 +13,8 @@ export interface ProductVariant {
 }
 
 export interface Product {
-  id: string;           // SKU si existe, si no NUM del sheet
+  id: string;           // Siempre el NUM (número de fila en el sheet) — único garantizado
+  sku?: string;         // SKU del sheet — solo para display, no para rutas
   name: string;
   description?: string; // Columna D del sheet
   brand?: string;       // Columna E: MARCA (Cielo, DOUBLE ZERO, HYFVE, etc.)
