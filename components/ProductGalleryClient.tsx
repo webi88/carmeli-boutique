@@ -3,10 +3,12 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ShoppingBag, ChevronLeft, ChevronRight as ChevronRightIcon, Shield, CreditCard, Lock, Zap, ChevronDown } from "lucide-react";
+import { ShoppingBag, ChevronLeft, ChevronRight as ChevronRightIcon, Shield, CreditCard, Lock, Zap, ChevronDown, ArrowLeft } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
 import type { Product, Size } from "@/lib/types";
+import ProductReviews from "@/components/ProductReviews";
 
 interface ProductGalleryClientProps {
   product: Product;
@@ -38,6 +40,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
   // Single open accordion key — null = all closed, "desc"/"ship"/"care" = that one open
   const [openAccordion, setOpenAccordion] = useState<"desc" | "ship" | "care" | null>("desc");
   const { addItem, openCart, openCartAtCheckout } = useCartStore();
+  const router = useRouter();
 
   const images = product.images.length > 0 ? product.images : ["/placeholder.jpg"];
 
@@ -218,7 +221,15 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
         {/* Mobile product info */}
         <div className="px-5 pt-6 pb-10 space-y-5">
           <div>
-            <p className="font-sans text-[9px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] mb-1">{product.category}</p>
+            {/* Breadcrumb row with back button */}
+            <div className="flex items-center gap-2 mb-1">
+              <button onClick={() => router.back()}
+                aria-label="Regresar"
+                className="p-1 -ml-1 text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors cursor-pointer">
+                <ArrowLeft size={13} strokeWidth={1.5} />
+              </button>
+              <p className="font-sans text-[9px] tracking-[0.3em] uppercase text-[var(--color-stone-400)]">{product.category}</p>
+            </div>
             <h1 className="font-serif text-2xl text-[var(--color-charcoal)] leading-snug">{product.name}</h1>
             <div className="flex items-center gap-3 mt-2">
               <span className="font-serif text-xl text-[var(--color-charcoal)]">{fmt(product.price)}</span>
@@ -254,6 +265,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             handleBuyNow={handleBuyNow}
           />
           <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
+          <ProductReviews productId={product.id} />
           <CrossSellSection crossSell={crossSell} />
         </div>
       </div>
@@ -272,7 +284,15 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
         {/* Right — pure sticky, no scroll, no height limit */}
         <div className="sticky top-16 self-start px-10 xl:px-16 py-14 space-y-7">
           <div>
-            <p className="font-sans text-[9px] tracking-[0.4em] uppercase text-[var(--color-stone-400)] mb-1">{product.category} · {product.collection}</p>
+          {/* Breadcrumb with back button */}
+          <div className="flex items-center gap-2 mb-1">
+            <button onClick={() => router.back()}
+              aria-label="Regresar"
+              className="p-1 -ml-1 text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors cursor-pointer">
+              <ArrowLeft size={13} strokeWidth={1.5} />
+            </button>
+            <p className="font-sans text-[9px] tracking-[0.4em] uppercase text-[var(--color-stone-400)]">{product.category} · {product.collection}</p>
+          </div>
             <h1 className="font-serif text-3xl xl:text-4xl text-[var(--color-charcoal)] leading-snug mb-3">{product.name}</h1>
             <div className="flex items-center gap-4 mb-2">
               <span className="font-serif text-2xl text-[var(--color-charcoal)]">{fmt(product.price)}</span>
@@ -325,6 +345,9 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
           </div>
 
           <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
+
+          {/* Reviews section */}
+          <ProductReviews productId={product.id} />
 
           {/* Acompaña tu pedido — dentro del panel, después de los acordeones */}
           <CrossSellSection crossSell={crossSell} />

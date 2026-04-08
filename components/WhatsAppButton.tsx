@@ -18,12 +18,14 @@ export default function WhatsAppButton() {
 
   useEffect(() => {
     if (isProduct) {
-      const name = document.body.getAttribute("data-product-name");
+      // Read from any element with the attribute (not necessarily body)
+      const nameEl = document.querySelector("[data-product-name]") as HTMLElement | null;
+      const name = nameEl?.dataset?.productName;
+      const productUrl = window.location.href;
       if (name) {
-        setMessage(`Hola, me interesa el producto: *${name}*. ¿Pueden ayudarme?`);
+        setMessage(`Hola! Me interesa este producto de Carmeli: *${name}* 👉 ${productUrl} ¿Pueden ayudarme?`);
       } else {
-        const slug = pathname?.split("/product/")[1]?.split("?")[0] ?? "";
-        if (slug) setMessage(`Hola, me interesa el producto con ID ${slug}. ¿Pueden ayudarme?`);
+        setMessage(`Hola! Me interesa este producto de Carmeli: ${productUrl} ¿Pueden ayudarme?`);
       }
     } else {
       setMessage(defaultMessage);
