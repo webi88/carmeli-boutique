@@ -82,7 +82,9 @@ function rowToProduct(row: string[]): Product {
   // 16=FRENTE, 17=CLOSEUP, 18=LADO, 19=ESPALDAS
 
   const num = String(row[0] ?? "").trim();
-  const sku = String(row[1] ?? "").trim();
+  const rawSku = String(row[1] ?? "").trim();
+  // Skip broken formula results like #VALUE!, #REF!, #N/A etc.
+  const sku = rawSku.startsWith("#") ? "" : rawSku;
   const id  = sku || num; // SKU preferred, fallback to NUM
 
   const basePrice   = toFloat(row[12]);
@@ -138,13 +140,16 @@ export async function getProducts(): Promise<Product[]> {
   return rows
     .filter((row) => {
       if (!row[0] || !row[2]) return false; // need NUM + NOMBRE
+      // Skip rows where SKU is a formula error
+      const rawSku = String(row[1] ?? "").trim();
+      if (rawSku.startsWith("#")) return false;
       // If ALL 6 size cells are empty → no inventory defined → hide from site
       const sizeCells = [row[5], row[6], row[7], row[8], row[9], row[10]];
       const allEmpty = sizeCells.every((c) => c === "");
       return !allEmpty;
     })
     .map(rowToProduct)
-    .filter((p) => p.name && p.category);
+    .filter((p) => p.name && p.category && !p.id.startsWith("#"));
 }
 
 // Mapa de nombre de color → hex para los swatches
