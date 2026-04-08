@@ -28,25 +28,60 @@ export default function CartDrawer() {
   const {
     items, vipCode, isOpen, drawerView,
     subtotal, shipping, total, isVip,
-    removeItem, updateQuantity, setVipCode, closeCart, setDrawerView, clearCart,
+    couponDiscount, couponType, discountAmount,
+    removeItem, updateQuantity, setVipCode, setCouponDiscount,
+    closeCart, setDrawerView, clearCart,
   } = useCartStore();
 
-  const [promoCode, setPromoCode] = useState(vipCode ?? "");
+  const [promoCode, setPromoCode]     = useState(vipCode ?? "");
+  const [couponMsg, setCouponMsg]     = useState<string | null>(null);
+  const [couponStatus, setCouponStatus] = useState<"idle"|"loading"|"ok"|"error">("idle");
   const [shippingData, setShippingData] = useState<ShippingData>(EMPTY_SHIPPING);
   const [addressSelected, setAddressSelected] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError]         = useState<string | null>(null);
   const [showBrick, setShowBrick] = useState(false);
-  const [paying, setPaying] = useState(false);
+  const [paying, setPaying]       = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const handleApplyCode = () => { setVipCode(promoCode); };
-  const vipActive = isVip();
+  const handleApplyCode = async () => {
+    const code = promoCode.trim().toUpperCase();
+    if (!code) return;
+    setCouponStatus("loading");
+    setCouponMsg(null);
+    try {
+      const res  = await fetch("/api/validate-coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json() as { ok: boolean; type?: string; discount?: number; error?: string; code?: string };
+      if (data.ok) {
+        setVipCode(code);
+        setCouponDiscount(data.discount ?? 0, data.type ?? "");
+        if (data.type === "interno") {
+          setCouponMsg("✓ Cupón VENDIDO activo — venta física");
+        } else {
+          setCouponMsg(`✓ Cupón aplicado — ${data.discount}% de descuento`);
+        }
+        setCouponStatus("ok");
+      } else {
+        setCouponStatus("error");
+        setCouponMsg(data.error ?? "Cupón no válido");
+        setCouponDiscount(0, "");
+      }
+    } catch {
+      setCouponStatus("error");
+      setCouponMsg("Error al validar el cupón. Intenta de nuevo.");
+    }
+  };
+
+  const vipActive   = isVip();
   const subtotalVal = subtotal();
   const shippingVal = shipping();
-  const isVendido = promoCode === 'VENDIDO' && vipCode === 'VENDIDO';
-  
-  const finalTotal = promoCode === 'PROBADOR' ? 300 : subtotalVal + shippingVal;
+  const discountVal = discountAmount ? discountAmount() : 0;
+  const isVendido   = vipCode === 'VENDIDO' && couponType === 'interno';
+  const finalTotal  = vipActive ? 300 : total();
 
   // ── VENDIDO: direct stock deduction, no payment/shipping ──────────────
   const [vendidoLoading, setVendidoLoading] = useState(false);
@@ -195,20 +230,24 @@ export default function CartDrawer() {
                     {/* Promo / VIP code */}
                     <div className="space-y-2">
                       <label className="flex items-center gap-1.5 text-[10px] font-sans tracking-[0.2em] uppercase text-[var(--color-stone-600)]">
-                        <Tag size={12} /> Código promo / VIP
+                        <Tag size={12} /> Código promo
                       </label>
                       <div className="flex gap-2">
                         <input type="text" value={promoCode}
-                          onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                          placeholder="Código promocional o VIP"
+                          onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setCouponStatus("idle"); setCouponMsg(null); }}
+                          onKeyDown={(e) => e.key === "Enter" && handleApplyCode()}
+                          placeholder="MAMA15, TELEVISA20..."
                           className="flex-1 border border-[var(--color-stone-200)] rounded-md px-3 py-2 text-xs font-sans tracking-widest bg-transparent text-[var(--color-charcoal)] placeholder:text-[var(--color-stone-400)] focus:outline-none focus:border-[var(--color-gold)] transition-colors" />
-                        <button onClick={handleApplyCode}
-                          className="cursor-pointer px-4 py-2 rounded-md bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.15em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
-                          Aplicar
+                        <button onClick={handleApplyCode} disabled={couponStatus === "loading"}
+                          className="cursor-pointer px-4 py-2 rounded-md bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.15em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300 disabled:opacity-60">
+                          {couponStatus === "loading" ? "..." : "Aplicar"}
                         </button>
                       </div>
-                      {/* $300 message ONLY shown when PROBADOR is active */}
-                      {promoCode === 'PROBADOR' && <p>Se cobran $300 por Probador a domicilio. Si tu compra supera $2,000 se reembolsarán.</p>}
+                      {couponMsg && (
+                        <p className={`text-[11px] font-sans ${couponStatus === "ok" ? "text-emerald-600" : "text-red-500"}`}>
+                          {couponMsg}
+                        </p>
+                      )}
                     </div>
 
                     {/* Price summary */}
@@ -216,6 +255,12 @@ export default function CartDrawer() {
                       <div className="flex justify-between text-xs font-sans text-[var(--color-stone-600)]">
                         <span>Subtotal</span><span>{fmt(subtotalVal)}</span>
                       </div>
+                      {discountVal > 0 && (
+                        <div className="flex justify-between text-xs font-sans text-emerald-600">
+                          <span>Descuento ({couponDiscount}%)</span>
+                          <span>- {fmt(discountVal)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between text-xs font-sans text-[var(--color-stone-600)]">
                         <span>Envío estándar</span>
                         <span className={shippingVal === 0 ? "text-green-600" : ""}>
@@ -232,6 +277,7 @@ export default function CartDrawer() {
                         <span className="font-serif text-base text-[var(--color-charcoal)]">{fmt(finalTotal)}</span>
                       </div>
                     </div>
+
 
                     {/* VENDIDO: special physical sale confirm */}
                     {isVendido ? (

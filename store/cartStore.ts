@@ -18,6 +18,8 @@ interface CartState {
   // ── Data ──────────────────────────────────────────────────────────────────
   items: CartItem[];
   vipCode: string;
+  couponDiscount: number;   // % off (0-100)
+  couponType: string;       // "porcentaje" | "fijo" | "interno" | ""
   isOpen: boolean;
   drawerView: DrawerView;
 
@@ -25,6 +27,7 @@ interface CartState {
   subtotal: () => number;
   shipping: () => number;
   total: () => number;
+  discountAmount: () => number;
   isVip: () => boolean;
   itemCount: () => number;
 
@@ -33,6 +36,7 @@ interface CartState {
   removeItem: (productId: string, size: Size) => void;
   updateQuantity: (productId: string, size: Size, quantity: number) => void;
   setVipCode: (code: string) => void;
+  setCouponDiscount: (pct: number, type: string) => void;
   clearCart: () => void;
   openCart: () => void;
   closeCart: () => void;
@@ -46,6 +50,8 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       vipCode: "",
+      couponDiscount: 0,
+      couponType: "",
       isOpen: false,
       drawerView: "cart",
 
@@ -61,9 +67,17 @@ export const useCartStore = create<CartState>()(
         return sub >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT;
       },
 
+      discountAmount: () => {
+        const pct = get().couponDiscount;
+        if (!pct) return 0;
+        return Math.round(get().subtotal() * pct / 100);
+      },
+
       total: () => {
         if (get().isVip()) return VIP_DEPOSIT_AMOUNT;
-        return get().subtotal() + get().shipping();
+        const sub  = get().subtotal();
+        const disc = get().discountAmount();
+        return (sub - disc) + get().shipping();
       },
 
       isVip: () =>
@@ -114,8 +128,9 @@ export const useCartStore = create<CartState>()(
       },
 
       setVipCode: (code) => set({ vipCode: code }),
+      setCouponDiscount: (pct, type) => set({ couponDiscount: pct, couponType: type }),
 
-      clearCart: () => set({ items: [], vipCode: "" }),
+      clearCart: () => set({ items: [], vipCode: "", couponDiscount: 0, couponType: "" }),
 
       openCart: () => set({ isOpen: true, drawerView: "cart" }),
       closeCart: () => set({ isOpen: false }),
@@ -129,10 +144,12 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: "carmeli-cart",
-      // Only persist items and vipCode — not UI state
+      // Only persist items, vipCode and coupon — not UI state
       partialize: (state) => ({
         items: state.items,
         vipCode: state.vipCode,
+        couponDiscount: state.couponDiscount,
+        couponType: state.couponType,
       }),
     }
   )
