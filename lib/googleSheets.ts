@@ -136,15 +136,15 @@ export async function getProducts(): Promise<Product[]> {
   const rows = await fetchSheetRows();
 
   return rows
-    .filter((row) => row[0] && row[2]) // need NUM + NOMBRE
+    .filter((row) => {
+      if (!row[0] || !row[2]) return false; // need NUM + NOMBRE
+      // If ALL 6 size cells are empty → no inventory defined → hide from site
+      const sizeCells = [row[5], row[6], row[7], row[8], row[9], row[10]];
+      const allEmpty = sizeCells.every((c) => c === "");
+      return !allEmpty;
+    })
     .map(rowToProduct)
-    .filter((p) => {
-      if (!p.name || !p.category) return false;
-      // Hide products where ALL sizes are 0 (completely sold out)
-      const totalStock = (p.stock.XS ?? 0) + (p.stock.S ?? 0) + (p.stock.M ?? 0)
-                       + (p.stock.L ?? 0) + (p.stock.LOV ?? 0) + (p.stock.XL ?? 0);
-      return totalStock > 0;
-    });
+    .filter((p) => p.name && p.category);
 }
 
 // Mapa de nombre de color → hex para los swatches
