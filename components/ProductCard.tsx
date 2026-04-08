@@ -21,6 +21,9 @@ export default function ProductCard({ product }: ProductCardProps) {
   const hoverImage = activeProduct.images[1] ?? activeProduct.images[0] ?? "/placeholder.jpg";
   const hasHoverImage = activeProduct.images.length > 1;
 
+  const totalStock = Object.values(product.stock ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+  const isAgotado = totalStock === 0;
+
   const formattedPrice = new Intl.NumberFormat("es-MX", {
     style: "currency",
     currency: "MXN",
@@ -74,8 +77,19 @@ export default function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
 
+          {/* AGOTADO overlay */}
+          {isAgotado && (
+            <>
+              <div className="absolute inset-0 bg-white/50 z-10" />
+              <span className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-md font-sans text-[9px] font-bold tracking-[0.2em] uppercase"
+                style={{ backgroundColor: "#1c1c1c", color: "#ffffff" }}>
+                Agotado
+              </span>
+            </>
+          )}
+
           {/* Discount Badge — bottom right */}
-          {discount && (
+          {discount && !isAgotado && (
             <span className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-md shadow-md font-sans text-[10px] font-semibold tracking-wider"
               style={{ backgroundColor: "#6B1B2E", color: "#FF8080" }}>
               {discount}% OFF

@@ -111,9 +111,6 @@ button, input, textarea, select {
   display: flex;
   gap: 0.75rem;
   padding-bottom: 2rem;
-  /* Side padding so first/last items don't touch edge */
-  padding-left:  1.25rem; /* mobile = px-5 */
-  padding-right: 1.25rem;
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
@@ -125,12 +122,6 @@ button, input, textarea, select {
 
 @media (min-width: 768px) {
   .carousel-wrap { gap: 1.25rem; }
-}
-@media (min-width: 1024px) {
-  .carousel-wrap {
-    padding-left:  2.5rem; /* desktop = px-10 */
-    padding-right: 2.5rem;
-  }
 }
 
 /* ── Anti-zoom en iOS: inputs necesitan min 16px para no hacer zoom ── */

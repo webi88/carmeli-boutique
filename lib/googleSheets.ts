@@ -138,7 +138,13 @@ export async function getProducts(): Promise<Product[]> {
   return rows
     .filter((row) => row[0] && row[2]) // need NUM + NOMBRE
     .map(rowToProduct)
-    .filter((p) => p.name && p.category);
+    .filter((p) => {
+      if (!p.name || !p.category) return false;
+      // Hide products where ALL sizes are 0 (completely sold out)
+      const totalStock = (p.stock.XS ?? 0) + (p.stock.S ?? 0) + (p.stock.M ?? 0)
+                       + (p.stock.L ?? 0) + (p.stock.LOV ?? 0) + (p.stock.XL ?? 0);
+      return totalStock > 0;
+    });
 }
 
 // Mapa de nombre de color → hex para los swatches

@@ -45,11 +45,14 @@ function ProductCarousel({ title, products, seeAllHref, categorySlug }: {
 
       {/* Horizontal Carousel */}
       <div className="carousel-wrap">
-        {products.map((product, i) => (
+        {/* Edge spacer — guarantees padding even in overflow containers */}
+        <div aria-hidden style={{ flexShrink: 0, width: "clamp(1.25rem, 2.5vw, 2.5rem)" }} />
+        {products.map((product) => (
           <div key={product.id} className="carousel-item snap-start shrink-0 w-[155px] sm:w-[200px] md:w-[260px] lg:w-[300px]">
             <ProductCard product={product} />
           </div>
         ))}
+        <div aria-hidden style={{ flexShrink: 0, width: "clamp(1.25rem, 2.5vw, 2.5rem)" }} />
       </div>
     </section>
   );

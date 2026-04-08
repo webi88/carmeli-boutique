@@ -47,6 +47,14 @@ export default function CartDrawer() {
   const handleApplyCode = async () => {
     const code = promoCode.trim().toUpperCase();
     if (!code) return;
+
+    // Prevent stacking: if a coupon is already applied, block
+    if (couponDiscount > 0 && vipCode && code !== vipCode) {
+      setCouponStatus("error");
+      setCouponMsg(`Ya tienes el cupón ${vipCode} aplicado. Bórralo primero para usar otro.`);
+      return;
+    }
+
     setCouponStatus("loading");
     setCouponMsg(null);
     try {
