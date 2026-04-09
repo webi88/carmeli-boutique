@@ -59,17 +59,18 @@ function getOriginQuotationAddress() {
 
 // ── Origin address for shipments (needs full contact info) ────────────────────
 function getOriginShipmentAddress() {
-  const street = process.env.SKYDROPX_PICKUP_STREET    ?? "Avenida Deportivo";
-  const number = process.env.SKYDROPX_PICKUP_NUMBER    ?? "1";
-  const apt    = process.env.SKYDROPX_PICKUP_APARTMENT ?? "Casa 11";
+  const street  = process.env.SKYDROPX_PICKUP_STREET    ?? "Avenida Deportivo";
+  const number  = process.env.SKYDROPX_PICKUP_NUMBER    ?? "1";
+  const apt     = process.env.SKYDROPX_PICKUP_APARTMENT ?? "Casa 11";
+  const colonia = process.env.SKYDROPX_PICKUP_COLONIA   ?? "Jesús del Monte";
   return {
     name:    process.env.SKYDROPX_PICKUP_NAME ?? "Carmeli Boutique",
     company: "Carmeli Boutique",
     street1: `${street} #${number}`,
-    street2: apt,
-    phone:   process.env.SKYDROPX_PICKUP_PHONE ?? "5500000000",
+    street2: apt ? `Int. ${apt}` : "",
+    phone:   process.env.SKYDROPX_PICKUP_PHONE ?? "5521068191",
     email:   "hola@carmeli.mx",
-    reference: process.env.SKYDROPX_PICKUP_COLONIA ?? "Jesús del Monte",
+    reference: [apt, colonia].filter(Boolean).join(", "),
   };
 }
 
@@ -218,7 +219,10 @@ export async function createSkydropxShipment(
       street2:   destination.numInterior ? `Int. ${destination.numInterior}` : "",
       phone:     destination.phone,
       email:     destination.email,
-      reference: destination.colonia || destination.city || "N/A",
+      reference: [
+        destination.numInterior ? `Int. ${destination.numInterior}` : "",
+        destination.colonia,
+      ].filter(Boolean).join(", ") || destination.city || "N/A",
     },
     label_format: "pdf",
     consignment_note: "53101600",  // SAT ClaveProdServ: Ropa/Prendas de vestir
