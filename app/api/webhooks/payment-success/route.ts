@@ -20,7 +20,7 @@ function getResend(): Resend {
   return _resend;
 }
 
-const ADMIN_EMAILS = ["carmen@carmeli.mx", "carmeli6521@gmail.com"];
+const ADMIN_EMAILS = ["carmen@carmeli.mx", "carmeli6521@gmail.com", "jgegmz@gmail.com"];
 const FROM_EMAIL   = "Carmeli <hola@carmeli.mx>";
 
 // ── HTML helpers ──────────────────────────────────────────────────────────────

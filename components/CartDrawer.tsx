@@ -18,10 +18,10 @@ const fmt = (n: number) =>
 
 interface ShippingData {
   name: string; email: string; phone: string;
-  address: string; interior: string; referencias: string;
+  address: string; numExterior: string; interior: string; referencias: string;
   city: string; state: string; zip: string;
 }
-const EMPTY_SHIPPING: ShippingData = { name: "", email: "", phone: "", address: "", interior: "", referencias: "", city: "", state: "", zip: "" };
+const EMPTY_SHIPPING: ShippingData = { name: "", email: "", phone: "", address: "", numExterior: "", interior: "", referencias: "", city: "", state: "", zip: "" };
 
 export default function CartDrawer() {
   const router = useRouter();
@@ -132,6 +132,7 @@ export default function CartDrawer() {
     if (!shippingData.email.trim() || !/\S+@\S+\.\S+/.test(shippingData.email)) { setFormError("Correo electrónico inválido."); return false; }
     if (!shippingData.phone.trim()) { setFormError("Por favor ingresa tu teléfono."); return false; }
     if (!addressSelected || !shippingData.address.trim()) { setFormError("Selecciona una dirección de las sugerencias."); return false; }
+    if (!shippingData.numExterior.trim()) { setFormError("Por favor ingresa el número exterior."); return false; }
     setFormError(null);
     return true;
   };
@@ -405,15 +406,17 @@ export default function CartDrawer() {
                                 formData,
                                 items,
                                 address: {
-                                  fullName: shippingData.name,
-                                  email: shippingData.email,
-                                  phone: shippingData.phone,
-                                  street: shippingData.address,
-                                  interior: shippingData.interior,
+                                  fullName:    shippingData.name,
+                                  email:       shippingData.email,
+                                  phone:       shippingData.phone,
+                                  street:      shippingData.address,
+                                  numExterior: shippingData.numExterior,
+                                  numInterior: shippingData.interior,
+                                  colonia:     "",
                                   referencias: shippingData.referencias,
-                                  city: shippingData.city,
-                                  state: shippingData.state,
-                                  zip: shippingData.zip,
+                                  city:        shippingData.city,
+                                  state:       shippingData.state,
+                                  zip:         shippingData.zip,
                                 },
                                 total: finalTotal,
                                 vipCode: promoCode,
@@ -497,17 +500,23 @@ export default function CartDrawer() {
                           </p>
                         )}
 
-                        {/* Interior y Referencias */}
+                        {/* Número Exterior + Interior */}
                         <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <input type="text" placeholder="Núm. Exterior *"
+                              value={shippingData.numExterior}
+                              onChange={(e) => setShippingData((d) => ({ ...d, numExterior: e.target.value }))}
+                              className={InputCls} />
+                          </div>
                           <input type="text" placeholder="Interior / Depto. (opcional)"
                             value={shippingData.interior}
                             onChange={(e) => setShippingData((d) => ({ ...d, interior: e.target.value }))}
                             className={InputCls} />
-                          <input type="text" placeholder="Referencias (entre calles, color...)"
-                            value={shippingData.referencias}
-                            onChange={(e) => setShippingData((d) => ({ ...d, referencias: e.target.value }))}
-                            className={InputCls} />
                         </div>
+                        <input type="text" placeholder="Referencias (entre calles, color de fachada...)"
+                          value={shippingData.referencias}
+                          onChange={(e) => setShippingData((d) => ({ ...d, referencias: e.target.value }))}
+                          className={InputCls} />
                       </div>
 
                       {formError && (
