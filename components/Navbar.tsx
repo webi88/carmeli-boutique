@@ -192,6 +192,15 @@ export default function Navbar() {
                   ))}
                 </ul>
               </li>
+
+              {/* Blog */}
+              <li className="relative group cursor-pointer py-4 list-none">
+                <Link href="/blog" className="flex items-center gap-1 whitespace-nowrap"
+                  style={{ ...LINK_STYLE, color: NAV_COLOR, transition: "color 0.4s" }}>
+                  Blog
+                </Link>
+                <span className="absolute bottom-3 left-0 w-0 h-px bg-[var(--color-gold)] group-hover:w-full transition-all duration-300" />
+              </li>
             </nav>
           </div>
 

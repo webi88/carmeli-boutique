@@ -1,17 +1,27 @@
 import type { MetadataRoute } from "next";
 import { getGroupedProducts } from "@/lib/googleSheets";
+import { BLOG_ARTICLES } from "@/lib/blog";
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? "https://carmeli-boutiques.vercel.app";
+const BASE_URL = "https://carmeli.mx";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static pages
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${BASE_URL}/`,            lastModified: new Date(), changeFrequency: "daily",   priority: 1.0 },
-    { url: `${BASE_URL}/tienda`,      lastModified: new Date(), changeFrequency: "daily",   priority: 0.9 },
-    { url: `${BASE_URL}/privacidad`,  lastModified: new Date(), changeFrequency: "yearly",  priority: 0.3 },
-    { url: `${BASE_URL}/terminos`,    lastModified: new Date(), changeFrequency: "yearly",  priority: 0.3 },
-    { url: `${BASE_URL}/devoluciones`,lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
+    { url: `${BASE_URL}/`,             lastModified: new Date(), changeFrequency: "daily",   priority: 1.0 },
+    { url: `${BASE_URL}/tienda`,       lastModified: new Date(), changeFrequency: "daily",   priority: 0.9 },
+    { url: `${BASE_URL}/blog`,         lastModified: new Date(), changeFrequency: "weekly",  priority: 0.8 },
+    { url: `${BASE_URL}/privacidad`,   lastModified: new Date(), changeFrequency: "yearly",  priority: 0.3 },
+    { url: `${BASE_URL}/terminos`,     lastModified: new Date(), changeFrequency: "yearly",  priority: 0.3 },
+    { url: `${BASE_URL}/devoluciones`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
   ];
+
+  // Blog articles
+  const blogPages: MetadataRoute.Sitemap = BLOG_ARTICLES.map((a) => ({
+    url: `${BASE_URL}/blog/${a.slug}`,
+    lastModified: new Date(a.date),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
 
   // Collection pages
   const collectionSlugs = [
@@ -35,8 +45,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
   } catch {
-    // If sheets is unavailable, return without product pages
+    // If Sheets is unavailable, omit product pages gracefully
   }
 
-  return [...staticPages, ...collectionPages, ...productPages];
+  return [...staticPages, ...blogPages, ...collectionPages, ...productPages];
 }
