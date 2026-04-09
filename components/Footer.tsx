@@ -113,7 +113,8 @@ export default function Footer() {
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-[var(--color-stone-600)]/20 px-6 lg:px-10 py-5 flex flex-col md:flex-row justify-between items-center gap-2">
+      <div className="border-t border-[var(--color-stone-600)]/20">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-5 flex flex-col md:flex-row justify-between items-center gap-2">
         <p className="text-[11px] tracking-[0.2em] uppercase">
           © {year} Carmeli — carmeli.mx
         </p>
@@ -133,6 +134,7 @@ export default function Footer() {
             webi.mx
           </a>
         </p>
+        </div>
       </div>
     </footer>
   );

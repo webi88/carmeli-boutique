@@ -221,15 +221,20 @@ export async function createSkydropxShipment(
       reference: destination.colonia || "",
     },
     label_format: "pdf",
+    consignment_note: "53101600",  // SAT ClaveProdServ: Ropa/Prendas de vestir
+    package_type:     "package",   // Caja
     ...(orderRef ? { reference: orderRef } : {}),
   };
 
-  console.log("[Skydropx] Shipment body:", JSON.stringify(shipBody, null, 2));
+  // Wrap in "shipment" object as required by the Pro API
+  const wrappedShipBody = { shipment: shipBody };
+
+  console.log("[Skydropx] Shipment body:", JSON.stringify(wrappedShipBody, null, 2));
 
   const shipRes = await fetch(`${BASE}/api/v1/shipments`, {
     method:  "POST",
     headers,
-    body:    JSON.stringify(shipBody),
+    body:    JSON.stringify(wrappedShipBody),
   });
 
   if (!shipRes.ok) {

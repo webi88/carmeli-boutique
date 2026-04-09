@@ -9,8 +9,8 @@ import { useRouter } from "next/navigation";
 
 // ── Configuración de video ──────────────────────────────────────────────────
 // Video de Cloudinary con zoom para recortar marca de agua de los bordes
-const HERO_VIDEO_URL = "https://res.cloudinary.com/dsx1gi6mt/video/upload/v1775634391/que_sigan_caminando__202604080145_py4z6p.mp4";
-const HERO_POSTER = "https://res.cloudinary.com/dsx1gi6mt/video/upload/so_1,f_jpg/v1775634391/que_sigan_caminando__202604080145_py4z6p.jpg";
+const HERO_VIDEO_URL = "https://res.cloudinary.com/dsx1gi6mt/video/upload/v1775747428/que_continu%CC%81en_caminando_202604090909_tsrvo7.mp4";
+const HERO_POSTER = "https://res.cloudinary.com/dsx1gi6mt/video/upload/so_1,f_jpg/v1775747428/que_continu%CC%81en_caminando_202604090909_tsrvo7.jpg";
 
 export default function HeroSection() {
   const [query, setQuery] = useState("");
