@@ -46,19 +46,21 @@ async function getBearerToken(): Promise<string> {
   return cachedToken;
 }
 
-// ── Origin address — from env vars, never exposed to the client ───────────────
+// ── Origin address ───────────────────────────────────────────────────────────
 function getOriginAddress() {
+  const street = process.env.SKYDROPX_PICKUP_STREET  ?? "Av. Vasco de Quiroga";
+  const number = process.env.SKYDROPX_PICKUP_NUMBER  ?? "3900";
   return {
-    name:         process.env.SKYDROPX_PICKUP_NAME    ?? "Carmeli",
-    company:      "Carmeli Boutique",
-    address1:     `${process.env.SKYDROPX_PICKUP_STREET} #${process.env.SKYDROPX_PICKUP_NUMBER}`,
-    address2:     process.env.SKYDROPX_PICKUP_APARTMENT ?? "",
-    city:         process.env.SKYDROPX_PICKUP_CITY    ?? "",
-    province:     process.env.SKYDROPX_PICKUP_STATE   ?? "",
-    zip:          process.env.SKYDROPX_PICKUP_ZIP     ?? "",
-    country:      "MX",
-    phone:        process.env.SKYDROPX_PICKUP_PHONE   ?? "",
-    email:        "hola@carmeli.mx",
+    name:    process.env.SKYDROPX_PICKUP_NAME    ?? "Carmeli Boutique",
+    company: "Carmeli Boutique",
+    address1: `${street} #${number}`,
+    address2: process.env.SKYDROPX_PICKUP_APARTMENT ?? "",
+    city:     process.env.SKYDROPX_PICKUP_CITY    ?? "Álvaro Obregón",
+    province: process.env.SKYDROPX_PICKUP_STATE   ?? "Ciudad de México",
+    zip:      process.env.SKYDROPX_PICKUP_ZIP     ?? "05300",
+    country:  "MX",
+    phone:    process.env.SKYDROPX_PICKUP_PHONE   ?? "5500000000",
+    email:    "hola@carmeli.mx",
   };
 }
 
@@ -77,10 +79,12 @@ export interface CustomerAddress {
 
 // ── Standard parcel dimensions for clothing ───────────────────────────────────
 const PARCEL = {
-  weight: 0.8,  // kg — average for 1-2 garments
-  height: 5,    // cm
-  width:  30,   // cm
-  length: 35,   // cm
+  weight:        0.8,   // kg
+  height:        5,     // cm
+  width:         30,    // cm
+  length:        35,    // cm
+  mass_unit:     "KG",
+  distance_unit: "CM",
 };
 
 interface SkydropxShipmentResult {
@@ -143,6 +147,8 @@ export async function createSkydropxShipment(
     },
     parcel: PARCEL,
   };
+
+  console.log("[Skydropx] Quotation body:", JSON.stringify(quotationBody, null, 2));
 
   const quotRes = await fetch(`${BASE}/api/v1/quotations`, {
     method:  "POST",
