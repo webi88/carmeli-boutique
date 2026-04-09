@@ -218,11 +218,12 @@ export async function createSkydropxShipment(
       street2:   destination.numInterior ? `Int. ${destination.numInterior}` : "",
       phone:     destination.phone,
       email:     destination.email,
-      reference: destination.colonia || "",
+      reference: destination.colonia || destination.city || "N/A",
     },
     label_format: "pdf",
     consignment_note: "53101600",  // SAT ClaveProdServ: Ropa/Prendas de vestir
-    package_type:     "package",   // Caja
+    consignment_note_packaging_code: "4G",  // Caja de cartón corrugado
+    package_type:     "4G",        // UN code: caja de cartón corrugado
     ...(orderRef ? { reference: orderRef } : {}),
   };
 
