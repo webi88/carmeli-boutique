@@ -201,6 +201,16 @@ export default function Navbar() {
                 </Link>
                 <span className="absolute bottom-3 left-0 w-0 h-px bg-[var(--color-gold)] group-hover:w-full transition-all duration-300" />
               </li>
+
+              {/* Rastrear envío */}
+              <li className="relative group cursor-pointer py-4 list-none">
+                <a href="https://tracking.skydropx.com/es-MX/page/carmeli" target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-1 whitespace-nowrap"
+                  style={{ ...LINK_STYLE, color: NAV_COLOR, transition: "color 0.4s" }}>
+                  Rastrear envío
+                </a>
+                <span className="absolute bottom-3 left-0 w-0 h-px bg-[var(--color-gold)] group-hover:w-full transition-all duration-300" />
+              </li>
             </nav>
           </div>
 
@@ -343,6 +353,12 @@ export default function Navbar() {
                 className="block py-2 font-sans text-xs tracking-[0.22em] uppercase text-[var(--color-charcoal)] border-b border-[var(--color-stone-100)]">
                 Blog
               </Link>
+
+              <a href="https://tracking.skydropx.com/es-MX/page/carmeli" target="_blank" rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="block py-2 font-sans text-xs tracking-[0.22em] uppercase text-[var(--color-charcoal)] border-b border-[var(--color-stone-100)]">
+                Rastrear envío
+              </a>
             </div>
           </motion.div>
         )}

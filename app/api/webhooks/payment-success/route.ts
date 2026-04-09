@@ -93,18 +93,8 @@ function itemsTable(items: CartItem[]): string {
   </table>`;
 }
 
-// ── Build tracking URL for known carriers ─────────────────────────────────────
-function getTrackingUrl(carrier: string | null | undefined, trackingNumber: string): string {
-  const c = (carrier ?? "").toLowerCase();
-  if (c.includes("estafeta")) return `https://www.estafeta.com/rastreo?waybill=${trackingNumber}`;
-  if (c.includes("fedex"))    return `https://www.fedex.com/apps/fedextrack/?tracknumbers=${trackingNumber}`;
-  if (c.includes("dhl"))      return `https://www.dhl.com/mx-es/home/rastreo.html?tracking-id=${trackingNumber}`;
-  if (c.includes("redpack"))  return `https://www.redpack.com.mx/es/rastreo/?guia=${trackingNumber}`;
-  if (c.includes("sendex"))   return `https://www.sendex.mx/rastreo?guia=${trackingNumber}`;
-  if (c.includes("j&t") || c.includes("jet")) return `https://www.jet.com.mx/rastreo?guide=${trackingNumber}`;
-  // Fallback: Google search
-  return `https://www.google.com/search?q=rastreo+${encodeURIComponent(carrier ?? "")}+${trackingNumber}`;
-}
+// ── Skydropx tracking page for Carmeli ────────────────────────────────────────
+const TRACKING_URL = "https://tracking.skydropx.com/es-MX/page/carmeli";
 
 // ── Customer Receipt HTML ──────────────────────────────────────────────────────
 function buildCustomerEmail(params: {
@@ -127,7 +117,7 @@ function buildCustomerEmail(params: {
       <p style="margin:0 0 12px;font-size:13px;color:#1C1917;">
         ${carrier ?? "Paquetería"} · Número de rastreo: <strong>${trackingNumber}</strong>
       </p>
-      <a href="${getTrackingUrl(carrier, trackingNumber)}" target="_blank"
+      <a href="${TRACKING_URL}" target="_blank"
         style="display:inline-block;background:#1C1917;color:#FAF8F5;padding:10px 22px;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;text-decoration:none;">
         Rastrear mi pedido →
       </a>
@@ -206,7 +196,11 @@ function buildAdminEmail(params: {
   const shipBlock = trackingNumber
     ? `<div style="background:#F0F7F0;padding:16px 20px;margin-top:20px;border-left:3px solid #27ae60;">
       <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#A89F95;">Envío generado ✅</p>
-      <p style="margin:0;font-size:14px;font-weight:bold;color:#1C1917;">${carrier ?? ""} — Tracking: ${trackingNumber}</p>
+      <p style="margin:0 0 8px;font-size:14px;font-weight:bold;color:#1C1917;">${carrier ?? ""} — Tracking: ${trackingNumber}</p>
+      <a href="${TRACKING_URL}" target="_blank"
+        style="display:inline-block;background:#1C1917;color:#FAF8F5;padding:8px 18px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;text-decoration:none;margin-right:10px;">
+        Rastrear envío →
+      </a>
       ${labelUrl ? `<a href="${labelUrl}" style="color:#C9A96E;font-size:12px;display:inline-block;margin-top:6px;">📋 Descargar guía de envío</a>` : ""}
     </div>`
     : `<p style="font-size:12px;color:#A89F95;margin:20px 0 0;">

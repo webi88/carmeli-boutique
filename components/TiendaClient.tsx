@@ -163,39 +163,6 @@ export default function TiendaClient({ products }: TiendaClientProps) {
         )}
       </div>
 
-      {/* Colección — 3 visible + "Ver más" */}
-      <div>
-        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Colección</p>
-        <ul className="space-y-1.5">
-          <li>
-            <button
-              onClick={() => { setFilter("coleccion", ""); onClose?.(); }}
-              className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors ${!activeCollection ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
-            >Todas</button>
-          </li>
-          {visibleCols.map((col) => (
-            <li key={col}>
-              <button
-                onClick={() => { setFilter("coleccion", activeCollection === col ? "" : col); onClose?.(); }}
-                className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors flex items-center gap-2 ${activeCollection === col ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
-              >
-                {activeCollection === col && <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" />}
-                {col}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {availableCollections.length > SHOW_INITIALLY && (
-          <button
-            onClick={() => setShowAllCols((v) => !v)}
-            className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
-          >
-            <ChevronDown size={13} className={`transition-transform ${showAllCols ? "rotate-180" : ""}`} />
-            {showAllCols ? "Ver menos" : `Ver ${availableCollections.length - SHOW_INITIALLY} más`}
-          </button>
-        )}
-      </div>
-
       {/* Tallas — solo las que tienen productos */}
       <div>
         <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Talla</p>
@@ -232,6 +199,39 @@ export default function TiendaClient({ products }: TiendaClientProps) {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Colección — 3 visible + "Ver más" */}
+      <div>
+        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Colección</p>
+        <ul className="space-y-1.5">
+          <li>
+            <button
+              onClick={() => { setFilter("coleccion", ""); onClose?.(); }}
+              className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors ${!activeCollection ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
+            >Todas</button>
+          </li>
+          {visibleCols.map((col) => (
+            <li key={col}>
+              <button
+                onClick={() => { setFilter("coleccion", activeCollection === col ? "" : col); onClose?.(); }}
+                className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors flex items-center gap-2 ${activeCollection === col ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
+              >
+                {activeCollection === col && <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" />}
+                {col}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {availableCollections.length > SHOW_INITIALLY && (
+          <button
+            onClick={() => setShowAllCols((v) => !v)}
+            className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
+          >
+            <ChevronDown size={13} className={`transition-transform ${showAllCols ? "rotate-180" : ""}`} />
+            {showAllCols ? "Ver menos" : `Ver ${availableCollections.length - SHOW_INITIALLY} más`}
+          </button>
+        )}
       </div>
 
       {hasFilters && (
