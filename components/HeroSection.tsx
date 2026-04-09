@@ -94,7 +94,7 @@ export default function HeroSection() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar"
+            placeholder="Blusas, Sacos, Vestidos..."
             className="flex-1 px-3 py-3.5 text-sm font-sans text-white placeholder:text-white/50 bg-transparent focus:outline-none"
           />
           <button

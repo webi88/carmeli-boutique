@@ -84,7 +84,7 @@ export default function Navbar() {
         }`}
         style={{ '--nc': isHome && !scrolled ? '#ffffff' : 'var(--color-charcoal)' } as React.CSSProperties}
       >
-        <div className="h-14 md:h-16 max-w-[1920px] mx-auto flex items-center px-4 md:px-8 lg:px-12">
+        <div className="h-14 md:h-16 max-w-7xl mx-auto flex items-center px-4 md:px-8 lg:px-12">
 
           {/* ── Logo ── */}
           <div className="flex-none">

@@ -30,7 +30,7 @@ function ProductCarousel({ title, products, seeAllHref, categorySlug }: {
 }) {
   if (!products.length) return null;
   return (
-    <section className="py-10 md:py-14 max-w-[1920px] mx-auto">
+    <section className="py-10 md:py-14 max-w-7xl mx-auto">
       <div className="px-5 lg:px-10 mb-8 flex items-center justify-between">
         <h2 className="font-serif text-3xl md:text-5xl text-[var(--color-charcoal)] tracking-tight">{title}</h2>
         {seeAllHref && (
@@ -76,7 +76,7 @@ export default async function HomePage() {
       <HeroSection />
 
       {/* SECTION 2: COLLECTION BADGES */}
-      <section className="py-8 border-b border-[var(--color-stone-100)] bg-white max-w-[1920px] mx-auto">
+      <section className="py-8 border-b border-[var(--color-stone-100)] bg-white max-w-7xl mx-auto">
         <div className="w-full overflow-x-auto snap-x snap-mandatory flex gap-3 px-6 md:justify-center [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {[
             { label: "Primavera / Verano", slug: "Primavera / Verano" },
@@ -105,7 +105,7 @@ export default async function HomePage() {
       )}
 
       {/* BANNER DÍA DE LAS MADRES — 10 de mayo */}
-      <section className="relative w-full aspect-[4/5] md:aspect-[21/9] bg-[var(--color-cream-dark)] overflow-hidden flex items-center justify-center my-6 max-w-[1920px] mx-auto">
+      <section className="relative w-full aspect-[4/5] md:aspect-[21/9] bg-[var(--color-cream-dark)] overflow-hidden flex items-center justify-center my-6 max-w-7xl mx-auto">
         {/* Background image */}
         <div className="absolute inset-0">
           <Image
