@@ -75,7 +75,12 @@ export async function POST(req: NextRequest) {
       metadata: {
         customer_name:    address.fullName,
         customer_phone:   address.phone,
-        shipping_address: [address.street, address.city, address.state, address.zip].filter(Boolean).join(", "),
+        shipping_address: [
+          address.street,
+          address.numExterior ? `#${address.numExterior}` : "",
+          address.numInterior ? `Int. ${address.numInterior}` : "",
+          address.city, address.state, address.zip,
+        ].filter(Boolean).join(", "),
         vip_code:         vipCode,
       },
     };
@@ -112,7 +117,12 @@ export async function POST(req: NextRequest) {
           customerName:  address.fullName,
           customerEmail: address.email,
           customerPhone: address.phone,
-          address:       [address.street, address.city, address.state, address.zip].filter(Boolean).join(", "),
+          address: [
+          address.street,
+          address.numExterior ? `#${address.numExterior}` : "",
+          address.numInterior ? `Int. ${address.numInterior}` : "",
+          address.city, address.state, address.zip,
+        ].filter(Boolean).join(", "),
           items:         items.map((ci) => ({
             name:  ci.product.name,
             sku:   ci.product.id,
