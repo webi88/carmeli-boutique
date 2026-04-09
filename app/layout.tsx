@@ -3,6 +3,7 @@ import "./globals.css";
 import { Marcellus, Inter } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import CTABanner from "@/components/CTABanner";
 import CartDrawer from "@/components/CartDrawer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CartDrawer />
         <WhatsAppButton />
         <main className="flex-1">{children}</main>
+        <CTABanner />
         <Footer />
       </body>
     </html>
