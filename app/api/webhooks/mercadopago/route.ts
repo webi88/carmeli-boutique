@@ -48,9 +48,10 @@ export async function POST(req: NextRequest) {
     const metadata = payment.metadata as {
       items?:    { productId: string; size: string; quantity: number }[];
       address?:  {
-        fullName: string; street: string; colonia: string;
-        city: string; state: string; zip: string;
-        phone: string; email: string;
+        fullName: string; street: string;
+        numExterior?: string; numInterior?: string;
+        colonia: string; city: string; state: string;
+        zip: string; phone: string; email: string;
       };
       isVip?:    boolean;
       vipCode?:  string;
@@ -80,7 +81,11 @@ export async function POST(req: NextRequest) {
     if (metadata.address && process.env.SKYDROPX_API_KEY) {
       try {
         const shipment = await createSkydropxShipment(
-          metadata.address,
+          {
+            ...metadata.address,
+            numExterior: metadata.address.numExterior ?? "",
+            numInterior: metadata.address.numInterior ?? "",
+          },
           `CARMELI-${paymentId}`,
         );
         trackingNumber = shipment.trackingNumber;
@@ -91,8 +96,8 @@ export async function POST(req: NextRequest) {
         // Log but don't fail — stock already deducted
         console.error("[webhook/mp] Skydropx error (non-fatal):", skydropxErr);
       }
-    } else if (!process.env.SKYDROPX_CLIENT_ID) {
-      console.warn("[webhook/mp] SKYDROPX_CLIENT_ID not set — skipping shipment");
+    } else if (!process.env.SKYDROPX_API_KEY) {
+      console.warn("[webhook/mp] SKYDROPX_API_KEY not set — skipping shipment");
     }
 
     // ── Trigger email notifications ────────────────────────────────────────

@@ -53,14 +53,16 @@ function getOriginAddress() {
 }
 
 export interface CustomerAddress {
-  fullName:  string;
-  street:    string;
-  colonia:   string;
-  city:      string;
-  state:     string;
-  zip:       string;
-  phone:     string;
-  email:     string;
+  fullName:    string;
+  street:      string;
+  numExterior: string;
+  numInterior: string;
+  colonia:     string;
+  city:        string;
+  state:       string;
+  zip:         string;
+  phone:       string;
+  email:       string;
 }
 
 // ── Standard parcel dimensions for clothing ───────────────────────────────────
@@ -115,15 +117,19 @@ export async function createSkydropxShipment(
       email:        origin.email,
     },
     address_to: {
-      name:         destination.fullName,
-      address1:     destination.street,
-      address2:     destination.colonia,
-      city:         destination.city,
-      province:     destination.state,
-      zip:          destination.zip,
-      country:      "MX",
-      phone:        destination.phone,
-      email:        destination.email,
+      name:    destination.fullName,
+      address1: [
+        destination.street,
+        destination.numExterior ? `#${destination.numExterior}` : "",
+        destination.numInterior ? `Int. ${destination.numInterior}` : "",
+      ].filter(Boolean).join(" "),
+      address2: destination.colonia,
+      city:     destination.city,
+      province: destination.state,
+      zip:      destination.zip,
+      country:  "MX",
+      phone:    destination.phone,
+      email:    destination.email,
     },
     parcel: PARCEL,
   };

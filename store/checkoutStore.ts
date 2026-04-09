@@ -12,6 +12,8 @@ export interface ShippingAddress {
   email: string;
   phone: string;
   street: string;
+  numExterior: string;
+  numInterior: string;  // optional — can be empty
   colonia: string;
   city: string;
   state: string;

@@ -21,7 +21,8 @@ if (MP_PUBLIC_KEY) {
 // ── Address form defaults ───────────────────────────────────────────────────
 const EMPTY_ADDRESS: ShippingAddress = {
   fullName: "", email: "", phone: "",
-  street: "", colonia: "", city: "", state: "", zip: "",
+  street: "", numExterior: "", numInterior: "",
+  colonia: "", city: "", state: "", zip: "",
 };
 
 export default function CheckoutPage() {
@@ -54,9 +55,9 @@ export default function CheckoutPage() {
 
   // ── Address validation ────────────────────────────────────────────────────
   useEffect(() => {
-    const { fullName, email, phone, street, colonia, city, state, zip } = address;
+    const { fullName, email, phone, street, numExterior, colonia, city, state, zip } = address;
     setAddressValid(
-      [fullName, email, phone, street, colonia, city, state, zip].every((v) => v.trim().length >= 2) &&
+      [fullName, email, phone, street, numExterior, colonia, city, state, zip].every((v) => v.trim().length >= 1) &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     );
   }, [address]);
@@ -121,7 +122,9 @@ export default function CheckoutPage() {
                   { field: "fullName" as keyof ShippingAddress, label: "Nombre completo", span: 2 },
                   { field: "email" as keyof ShippingAddress, label: "Correo electrónico", type: "email" },
                   { field: "phone" as keyof ShippingAddress, label: "Teléfono", type: "tel" },
-                  { field: "street" as keyof ShippingAddress, label: "Calle y número", span: 2 },
+                  { field: "street" as keyof ShippingAddress, label: "Calle", span: 2 },
+                  { field: "numExterior" as keyof ShippingAddress, label: "Núm. Exterior" },
+                  { field: "numInterior" as keyof ShippingAddress, label: "Núm. Interior (opcional)" },
                   { field: "colonia" as keyof ShippingAddress, label: "Colonia" },
                   { field: "zip" as keyof ShippingAddress, label: "Código postal" },
                   { field: "city" as keyof ShippingAddress, label: "Ciudad" },

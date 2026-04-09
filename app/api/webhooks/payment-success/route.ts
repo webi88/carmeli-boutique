@@ -20,8 +20,8 @@ function getResend(): Resend {
   return _resend;
 }
 
-const ADMIN_EMAIL = "carmen@carmeli.mx";
-const FROM_EMAIL  = "Carmeli <hola@carmeli.mx>";
+const ADMIN_EMAILS = ["carmen@carmeli.mx", "carmeli6521@gmail.com"];
+const FROM_EMAIL   = "Carmeli <hola@carmeli.mx>";
 
 // ── HTML helpers ──────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
@@ -285,8 +285,8 @@ export async function POST(req: NextRequest) {
       }),
       getResend().emails.send({
         from: FROM_EMAIL,
-        to: [ADMIN_EMAIL],
-        subject: `🛍️ Nuevo pedido · ${address.fullName} · ${fmt(total)} · #${paymentId}`,
+        to: ADMIN_EMAILS,
+        subject: `🛔 Nuevo pedido · ${address.fullName} · ${fmt(total)} · #${paymentId}`,
         html: buildAdminEmail({ address, items, total, paymentId, vipCode, status, trackingNumber, labelUrl, carrier }),
       }),
     ]);
