@@ -46,20 +46,24 @@ async function getBearerToken(): Promise<string> {
   return cachedToken;
 }
 
-// ── Origin address ───────────────────────────────────────────────────────────
+// ── Origin address ─────────────────────────────────────────────────────────────────
 function getOriginAddress() {
-  const street = process.env.SKYDROPX_PICKUP_STREET  ?? "Av. Vasco de Quiroga";
-  const number = process.env.SKYDROPX_PICKUP_NUMBER  ?? "3900";
+  const street    = process.env.SKYDROPX_PICKUP_STREET    ?? "Avenida Deportivo";
+  const number    = process.env.SKYDROPX_PICKUP_NUMBER    ?? "1";
+  const apartment = process.env.SKYDROPX_PICKUP_APARTMENT ?? "Casa 11";
+  const colonia   = process.env.SKYDROPX_PICKUP_COLONIA   ?? "Jes\u00fas del Monte";
+  // address2 combina interior + colonia (ej: "Casa 11, Jes\u00fas del Monte")
+  const address2  = [apartment, colonia].filter(Boolean).join(", ");
   return {
-    name:    process.env.SKYDROPX_PICKUP_NAME    ?? "Carmeli Boutique",
+    name:    process.env.SKYDROPX_PICKUP_NAME  ?? "Carmeli Boutique",
     company: "Carmeli Boutique",
     address1: `${street} #${number}`,
-    address2: process.env.SKYDROPX_PICKUP_APARTMENT ?? "",
-    city:     process.env.SKYDROPX_PICKUP_CITY    ?? "Álvaro Obregón",
-    province: process.env.SKYDROPX_PICKUP_STATE   ?? "Ciudad de México",
-    zip:      process.env.SKYDROPX_PICKUP_ZIP     ?? "05300",
+    address2,
+    city:     process.env.SKYDROPX_PICKUP_CITY  ?? "Huixquilucan",
+    province: process.env.SKYDROPX_PICKUP_STATE ?? "Estado de M\u00e9xico",
+    zip:      process.env.SKYDROPX_PICKUP_ZIP   ?? "52764",
     country:  "MX",
-    phone:    process.env.SKYDROPX_PICKUP_PHONE   ?? "5500000000",
+    phone:    process.env.SKYDROPX_PICKUP_PHONE ?? "5500000000",
     email:    "hola@carmeli.mx",
   };
 }
@@ -77,12 +81,12 @@ export interface CustomerAddress {
   email:       string;
 }
 
-// ── Standard parcel dimensions for clothing ───────────────────────────────────
+// ── Standard parcel for clothing (40×40×30 cm, ~1.5 kg for 3-4 prendas) ───────────────
 const PARCEL = {
-  weight:        0.8,   // kg
-  height:        5,     // cm
-  width:         30,    // cm
-  length:        35,    // cm
+  weight:        1.5,   // kg  — promedio 3-4 prendas
+  height:        30,    // cm
+  width:         40,    // cm
+  length:        40,    // cm
   mass_unit:     "KG",
   distance_unit: "CM",
 };
