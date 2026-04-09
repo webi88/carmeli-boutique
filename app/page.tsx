@@ -48,7 +48,7 @@ function ProductCarousel({ title, products, seeAllHref, categorySlug }: {
         {/* Spacer matches section header padding: px-5 lg:px-10 */}
         <div aria-hidden className="shrink-0 w-5 lg:w-10" />
         {products.map((product) => (
-          <div key={product.id} className="carousel-item snap-start shrink-0 w-[155px] sm:w-[200px] md:w-[260px] lg:w-[300px]">
+          <div key={product.id} className="carousel-item snap-start shrink-0 w-[155px] sm:w-[195px] md:w-[240px] lg:w-[220px]">
             <ProductCard product={product} />
           </div>
         ))}
@@ -105,7 +105,7 @@ export default async function HomePage() {
       )}
 
       {/* BANNER DÍA DE LAS MADRES — 10 de mayo */}
-      <section className="relative w-full aspect-[4/5] md:aspect-[21/9] bg-[var(--color-cream-dark)] overflow-hidden flex items-center justify-center my-6 max-w-7xl mx-auto">
+      <section className="relative w-full aspect-[4/5] md:aspect-[21/9] bg-[var(--color-cream-dark)] overflow-hidden flex items-center justify-center my-6">
         {/* Background image */}
         <div className="absolute inset-0">
           <Image
