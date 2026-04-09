@@ -173,8 +173,8 @@ function buildCustomerEmail(params: {
     <div style="background:#FAF8F5;padding:20px;margin-top:28px;">
       <p style="margin:0 0 8px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#A89F95;">Dirección de envío</p>
       <p style="margin:0;font-size:13px;line-height:1.7;">
-        ${address.street}<br/>
-        ${address.colonia}, ${address.city}<br/>
+        ${address.street}${address.numExterior ? ` #${address.numExterior}` : ""}${address.numInterior ? ` Int. ${address.numInterior}` : ""}<br/>
+        ${address.colonia ? `Col. ${address.colonia}<br/>` : ""}${address.city}<br/>
         ${address.state} ${address.zip}<br/>
         📱 ${address.phone}
       </p>
@@ -231,8 +231,9 @@ function buildAdminEmail(params: {
     <div style="background:#FAF8F5;padding:16px 20px;margin-bottom:24px;">
       <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#A89F95;">Dirección</p>
       <p style="margin:0;font-size:14px;line-height:1.7;">
-        ${address.street}<br/>
-        Col. ${address.colonia}<br/>
+        ${address.street}${address.numExterior ? ` #${address.numExterior}` : ""}<br/>
+        ${address.numInterior ? `Int. ${address.numInterior}<br/>` : ""}
+        ${address.colonia ? `Col. ${address.colonia}<br/>` : ""}
         ${address.city}, ${address.state} ${address.zip}
       </p>
     </div>

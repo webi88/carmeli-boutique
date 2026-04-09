@@ -17,17 +17,18 @@ async function getBearerToken(): Promise<string> {
 
   const res = await fetch(`${BASE}/api/v1/oauth/token`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
       grant_type:    "client_credentials",
-      client_id:     process.env.SKYDROPX_API_KEY!,      // same as CLIENT_ID in Skydropx docs
-      client_secret: process.env.SKYDROPX_API_SECRET!,   // same as CLIENT_SECRET in Skydropx docs
+      client_id:     process.env.SKYDROPX_API_KEY!,
+      client_secret: process.env.SKYDROPX_API_SECRET!,
     }),
   });
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Skydropx token error: ${err}`);
+    console.error(`[Skydropx] Token request failed — status: ${res.status}, body: ${err}`);
+    throw new Error(`Skydropx token error (${res.status}): ${err}`);
   }
 
   const data = await res.json() as { access_token: string; expires_in: number };
@@ -142,7 +143,8 @@ export async function createSkydropxShipment(
 
   if (!quotRes.ok) {
     const err = await quotRes.text();
-    throw new Error(`Skydropx quotation error: ${err}`);
+    console.error(`[Skydropx] Quotation failed — status: ${quotRes.status}, body: ${err}`);
+    throw new Error(`Skydropx quotation error (${quotRes.status}): ${err}`);
   }
 
   const quotData = await quotRes.json() as { data: { id: string; attributes: { is_completed: boolean } } };
