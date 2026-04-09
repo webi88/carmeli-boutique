@@ -338,6 +338,11 @@ export default function Navbar() {
                   ))}
                 </div>
               </div>
+
+              <Link href="/blog" onClick={() => setMobileOpen(false)}
+                className="block py-2 font-sans text-xs tracking-[0.22em] uppercase text-[var(--color-charcoal)] border-b border-[var(--color-stone-100)]">
+                Blog
+              </Link>
             </div>
           </motion.div>
         )}

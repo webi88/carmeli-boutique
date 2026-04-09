@@ -10,10 +10,11 @@ export default function Footer() {
   ];
 
   const legal = [
-    { href: "/privacidad", label: "Aviso de privacidad" },
-    { href: "/terminos", label: "Términos y condiciones" },
+    { href: "/blog",          label: "Blog" },
+    { href: "/privacidad",   label: "Aviso de privacidad" },
+    { href: "/terminos",     label: "Términos y condiciones" },
     { href: "/devoluciones", label: "Cambios y devoluciones" },
-    { href: "/sitemap.xml", label: "Sitemap" },
+    { href: "/sitemap.xml",  label: "Sitemap" },
   ];
 
   return (
