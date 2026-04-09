@@ -15,13 +15,22 @@ async function getBearerToken(): Promise<string> {
     return cachedToken;
   }
 
+  const clientId     = (process.env.SKYDROPX_API_KEY    ?? "").trim();
+  const clientSecret = (process.env.SKYDROPX_API_SECRET ?? "").trim();
+
+  if (!clientId || !clientSecret) {
+    throw new Error("Skydropx credentials not set in environment variables");
+  }
+
+  console.log(`[Skydropx] Using client_id: ${clientId.slice(0, 8)}... (len=${clientId.length})`);
+
   const res = await fetch(`${BASE}/api/v1/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       grant_type:    "client_credentials",
-      client_id:     process.env.SKYDROPX_API_KEY!,
-      client_secret: process.env.SKYDROPX_API_SECRET!,
+      client_id:     clientId,
+      client_secret: clientSecret,
     }),
   });
 
