@@ -14,6 +14,7 @@ export default function Footer() {
     { href: "/privacidad",   label: "Aviso de privacidad" },
     { href: "/terminos",     label: "Términos y condiciones" },
     { href: "/devoluciones", label: "Cambios y devoluciones" },
+    { href: "https://tracking.skydropx.com/es-MX/page/carmeli", label: "Rastrear envío", external: true },
     { href: "/sitemap.xml",  label: "Sitemap" },
   ];
 
@@ -103,11 +104,18 @@ export default function Footer() {
         {/* Legal & SEO */}
         <div className="space-y-2">
           <h4 className="text-[var(--color-cream)] text-[11px] tracking-[0.25em] uppercase font-sans mb-4">Información</h4>
-          {legal.map(({ href, label }) => (
-            <Link key={href} href={href}
-              className="block text-sm tracking-wide hover:text-[var(--color-gold)] transition-colors duration-300">
-              {label}
-            </Link>
+          {legal.map(({ href, label, external }) => (
+            external ? (
+              <a key={href} href={href} target="_blank" rel="noopener noreferrer"
+                className="block text-sm tracking-wide hover:text-[var(--color-gold)] transition-colors duration-300">
+                {label}
+              </a>
+            ) : (
+              <Link key={href} href={href}
+                className="block text-sm tracking-wide hover:text-[var(--color-gold)] transition-colors duration-300">
+                {label}
+              </Link>
+            )
           ))}
         </div>
       </div>

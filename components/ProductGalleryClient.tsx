@@ -9,6 +9,7 @@ import { ShoppingBag, ChevronLeft, ChevronRight as ChevronRightIcon, Shield, Cre
 import { useCartStore } from "@/store/cartStore";
 import type { Product, Size } from "@/lib/types";
 import ProductReviews from "@/components/ProductReviews";
+import { X } from "lucide-react";
 
 interface ProductGalleryClientProps {
   product: Product;
@@ -37,6 +38,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
   const [selectedSize, setSelectedSize] = useState<Size | null>(null);
   const [added, setAdded] = useState(false);
   const [sizeError, setSizeError] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   // Single open accordion key — null = all closed, "desc"/"ship"/"care" = that one open
   const [openAccordion, setOpenAccordion] = useState<"desc" | "ship" | "care" | null>("desc");
   const { addItem, openCart, openCartAtCheckout } = useCartStore();
@@ -239,6 +241,10 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             <div className="flex items-center gap-4 mt-2">
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">{product.sku ?? product.id}</span></span>
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">{product.brand || 'Carmeli'}</span></span>
+              <button
+                onClick={() => setSizeGuideOpen(true)}
+                className="cursor-pointer font-sans text-[9px] tracking-wide text-[var(--color-gold)] hover:text-[var(--color-charcoal)] underline underline-offset-2 transition-colors"
+              >Guía de tallas</button>
               <a
                 href="#"
                 onClick={(e) => {
@@ -302,6 +308,10 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             <div className="flex items-center gap-5">
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">SKU: <span className="text-[var(--color-stone-600)]">{product.sku ?? product.id}</span></span>
               <span className="font-sans text-[9px] tracking-wide text-[var(--color-stone-400)]">Marca: <span className="text-[var(--color-stone-600)]">{product.brand || 'Carmeli'}</span></span>
+              <button
+                onClick={() => setSizeGuideOpen(true)}
+                className="cursor-pointer font-sans text-[9px] tracking-wide text-[var(--color-gold)] hover:text-[var(--color-charcoal)] underline underline-offset-2 transition-colors"
+              >Guía de tallas</button>
               <a
                 href="#"
                 onClick={(e) => {
@@ -353,6 +363,44 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
           <CrossSellSection crossSell={crossSell} />
         </div>
       </div>
+
+      {/* ── Size Guide Modal ── */}
+      <AnimatePresence>
+        {sizeGuideOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setSizeGuideOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative bg-white rounded-xl w-full max-w-2xl max-h-[85vh] overflow-hidden shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--color-stone-100)]">
+                <h3 className="font-serif text-lg text-[var(--color-charcoal)]">Guía de tallas</h3>
+                <button
+                  onClick={() => setSizeGuideOpen(false)}
+                  className="cursor-pointer p-1 rounded-lg hover:bg-[var(--color-stone-100)] transition-colors"
+                  aria-label="Cerrar"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <iframe
+                src="/blog/guia-de-tallas-ropa-mujer-como-elegir"
+                className="w-full border-0"
+                style={{ height: "calc(85vh - 52px)" }}
+                title="Guía de tallas"
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
