@@ -5,10 +5,12 @@ export interface BlogArticle {
   title: string;
   excerpt: string;
   content: string; // HTML string
-  coverImage: string;
+  coverImage: string;  // local /public path
+  ogImage?: string;    // absolute URL for OG tags
   date: string;
   readTime: string;
   category: string;
+  author: string;
 }
 
 export const BLOG_ARTICLES: BlogArticle[] = [
@@ -19,7 +21,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     date: "2026-03-20",
     readTime: "4 min",
     category: "Tendencias",
-    coverImage: "https://res.cloudinary.com/dsx1gi6mt/image/upload/c_fill,g_auto,w_1200,h_630,q_auto,f_auto/v1775525405/carmelivido3_vus6p6.jpg",
+    author: "Carmen López Iñiguez",
+    coverImage: "/blog-tendencias.png",
+    ogImage: "https://carmeli.mx/blog-tendencias.png",
     content: `
 <p>La temporada primavera/verano 2026 llega cargada de frescura, pero con una sofisticación que pocas temporadas habíamos visto. Si quieres actualizar tu guardarropa sin gastar de más, estas son las tendencias que necesitas conocer.</p>
 
@@ -56,7 +60,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     date: "2026-03-08",
     readTime: "5 min",
     category: "Estilo",
-    coverImage: "https://res.cloudinary.com/dsx1gi6mt/image/upload/c_fill,g_auto,w_1200,h_630,q_auto,f_auto/v1775525405/carmelivido3_vus6p6.jpg",
+    author: "Carmen López Iñiguez",
+    coverImage: "/blog-guardarropa.png",
+    ogImage: "https://carmeli.mx/blog-guardarropa.png",
     content: `
 <p>Abrir el clóset y sentir que no tienes nada que ponerte es una experiencia que tarde o temprano vivimos todas. Pero el problema casi nunca es falta de ropa — es falta de <em>los piezas correctas</em>. Un guardarropa básico bien construido te da más outfits que uno lleno de tendencias que no combinan entre sí.</p>
 
@@ -108,7 +114,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     date: "2026-02-25",
     readTime: "4 min",
     category: "Guías",
-    coverImage: "https://res.cloudinary.com/dsx1gi6mt/image/upload/c_fill,g_auto,w_1200,h_630,q_auto,f_auto/v1775525405/carmelivido3_vus6p6.jpg",
+    author: "Carmen López Iñiguez",
+    coverImage: "/blog-tallas.png",
+    ogImage: "https://carmeli.mx/blog-tallas.png",
     content: `
 <p>Uno de los mayores miedos al comprar ropa en línea es equivocarse con la talla. Pero con la información correcta, es mucho más sencillo de lo que parece. Aquí te explicamos todo lo que necesitas saber.</p>
 

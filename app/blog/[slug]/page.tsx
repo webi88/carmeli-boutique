@@ -21,13 +21,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description: article.excerpt,
       url: `https://carmeli.mx/blog/${article.slug}`,
       type: "article",
-      images: [{ url: article.coverImage, width: 1200, height: 630 }],
+      images: [{ url: article.ogImage ?? `https://carmeli.mx${article.coverImage}`, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title: article.title,
       description: article.excerpt,
-      images: [article.coverImage],
+      images: [article.ogImage ?? `https://carmeli.mx${article.coverImage}`],
     },
   };
 }
@@ -80,10 +80,12 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
             {article.title}
           </h1>
 
-          <div style={{ display: "flex", gap: "16px", fontSize: "12px", color: "#A89F95", fontFamily: "sans-serif" }}>
+          <div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap", fontSize: "12px", color: "#A89F95", fontFamily: "sans-serif" }}>
             <span>{new Date(article.date).toLocaleDateString("es-MX", { year: "numeric", month: "long", day: "numeric" })}</span>
             <span>·</span>
             <span>Lectura: {article.readTime}</span>
+            <span>·</span>
+            <span style={{ color: "#8B6E4E", fontStyle: "italic" }}>Por {article.author}</span>
           </div>
         </header>
 
@@ -171,14 +173,14 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
             "@type": "BlogPosting",
             headline: article.title,
             description: article.excerpt,
-            image: article.coverImage,
+            image: article.ogImage ?? `https://carmeli.mx${article.coverImage}`,
             datePublished: article.date,
             dateModified: article.date,
-            author: { "@type": "Organization", name: "Carmeli", url: "https://carmeli.mx" },
+            author: { "@type": "Person", name: article.author },
             publisher: {
               "@type": "Organization",
               name: "Carmeli",
-              logo: { "@type": "ImageObject", url: "https://carmeli.mx/favicon.ico" },
+              logo: { "@type": "ImageObject", url: "https://carmeli.mx/icon.png" },
             },
             mainEntityOfPage: { "@type": "WebPage", "@id": `https://carmeli.mx/blog/${slug}` },
           }),
