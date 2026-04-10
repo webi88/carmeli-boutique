@@ -135,7 +135,7 @@ function ReviewCard({ review, index, total }: { review: Review; index: number; t
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
-export default function ProductReviews({ productId }: { productId: string }) {
+export default function ProductReviews({ productId, productName }: { productId: string; productName?: string }) {
   const demo = buildDemoReviews(productId);
   const [realReviews, setRealReviews]   = useState<Review[]>([]);
   const [modalOpen, setModalOpen]       = useState(false);
@@ -179,7 +179,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
       const res = await fetch("/api/reviews", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: orderId.trim(), productId, name: name.trim(), rating, text: text.trim() }),
+        body: JSON.stringify({ orderId: orderId.trim() || undefined, productId, productName, name: name.trim(), rating, text: text.trim() }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -268,26 +268,21 @@ export default function ProductReviews({ productId }: { productId: string }) {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Order verification note */}
-                    <div className="bg-[var(--color-stone-100)] rounded-lg px-4 py-3 flex items-start gap-2.5">
-                      <ShieldCheck size={14} className="text-[var(--color-stone-500)] mt-0.5 shrink-0" />
-                      <p className="font-sans text-[11px] text-[var(--color-stone-500)] leading-relaxed">
-                        Para verificar tu compra ingresa el número de orden que recibiste en tu correo de confirmación (ej: <em>CARMELI-153256107793</em>).
-                      </p>
-                    </div>
-
-                    {/* Order ID */}
+                    {/* Order ID — optional, for admin reference */}
                     <div>
                       <label className="block font-sans text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-400)] mb-1.5">
-                        Número de orden *
+                        Número de orden <span className="normal-case tracking-normal">(opcional)</span>
                       </label>
                       <input
                         type="text"
                         value={orderId}
                         onChange={(e) => setOrderId(e.target.value)}
                         placeholder="CARMELI-XXXXXXXXXX"
-                        className="w-full border border-[var(--color-stone-200)] rounded-lg px-3 py-2.5 font-sans text-[13px] text-[var(--color-charcoal)] focus:outline-none focus:border-[var(--color-charcoal)] transition-colors placeholder:text-[var(--color-stone-300)] uppercase"
+                        className="w-full border border-[var(--color-stone-200)] rounded-lg px-3 py-2.5 font-sans text-[13px] text-[var(--color-charcoal)] focus:outline-none focus:border-[var(--color-charcoal)] transition-colors placeholder:text-[var(--color-stone-300)]"
                       />
+                      <p className="mt-1 font-sans text-[10px] text-[var(--color-stone-400)]">
+                        Encúentralo en tu correo de confirmación. Esto nos ayuda a verificar tu compra.
+                      </p>
                     </div>
 
                     {/* Name */}

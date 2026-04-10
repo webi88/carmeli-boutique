@@ -271,7 +271,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             handleBuyNow={handleBuyNow}
           />
           <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
-          <ProductReviews productId={product.id} />
+          <ProductReviews productId={product.id} productName={product.name} />
           <CrossSellSection crossSell={crossSell} />
         </div>
       </div>
@@ -357,7 +357,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
           <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
 
           {/* Reviews section */}
-          <ProductReviews productId={product.id} />
+          <ProductReviews productId={product.id} productName={product.name} />
 
           {/* Acompaña tu pedido — dentro del panel, después de los acordeones */}
           <CrossSellSection crossSell={crossSell} />

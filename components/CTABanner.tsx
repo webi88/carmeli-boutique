@@ -67,27 +67,19 @@ export default function CTABanner() {
           Descubre nuestra colección completa: blusas, vestidos, sweaters y más. Envíos a todo México.
         </motion.p>
 
-        {/* CTA buttons */}
+        {/* CTA */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.4 }}
           viewport={{ once: true }}
-          className="flex flex-col sm:flex-row items-center justify-center gap-4"
         >
           <Link
             href="/tienda"
-            className="group inline-flex items-center gap-2.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] px-8 py-3.5 font-sans text-[11px] tracking-[0.25em] uppercase hover:bg-[var(--color-stone-700)] transition-colors duration-300"
+            className="group inline-flex items-center gap-2.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] px-8 py-3.5 rounded-lg font-sans text-[11px] tracking-[0.25em] uppercase hover:bg-[var(--color-stone-700)] transition-colors duration-300"
           >
             Explorar colección
             <ArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
-          </Link>
-
-          <Link
-            href="/colecciones/nuevos-ingresos"
-            className="inline-flex items-center gap-2 font-sans text-[11px] tracking-[0.2em] uppercase text-[var(--color-charcoal)] border-b border-[var(--color-charcoal)]/30 pb-0.5 hover:border-[var(--color-charcoal)] transition-colors duration-300"
-          >
-            Nuevos ingresos
           </Link>
         </motion.div>
       </div>

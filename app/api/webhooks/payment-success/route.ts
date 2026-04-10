@@ -103,10 +103,11 @@ function buildCustomerEmail(params: {
   total: number;
   paymentId: string | number;
   vipCode: string;
+  orderId?: string;
   trackingNumber?: string | null;
   carrier?: string | null;
 }): string {
-  const { address, items, total, paymentId, vipCode, trackingNumber, carrier } = params;
+  const { address, items, total, paymentId, vipCode, orderId, trackingNumber, carrier } = params;
   const subtotal = items.reduce((s, ci) => s + ci.product.price * ci.quantity, 0);
   const shipping = subtotal >= 3000 ? 0 : 150;
   const isVip = vipCode === "PROBADOR";
@@ -136,7 +137,7 @@ function buildCustomerEmail(params: {
 
     <div style="background:#FAF8F5;padding:16px 20px;border-left:3px solid #C9A96E;margin-bottom:28px;">
       <p style="margin:0;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#A89F95;">Número de pedido</p>
-      <p style="margin:4px 0 0;font-size:16px;font-family:Georgia,serif;color:#1C1917;">#${paymentId}</p>
+      <p style="margin:4px 0 0;font-size:16px;font-family:Georgia,serif;color:#1C1917;">${orderId ?? `#${paymentId}`}</p>
     </div>
 
     ${itemsTable(items)}
@@ -187,11 +188,12 @@ function buildAdminEmail(params: {
   paymentId: string | number;
   vipCode: string;
   status: string;
+  orderId?: string;
   trackingNumber?: string | null;
   labelUrl?: string | null;
   carrier?: string | null;
 }): string {
-  const { address, items, total, paymentId, vipCode, status, trackingNumber, labelUrl, carrier } = params;
+  const { address, items, total, paymentId, vipCode, status, orderId, trackingNumber, labelUrl, carrier } = params;
 
   const shipBlock = trackingNumber
     ? `<div style="background:#F0F7F0;padding:16px 20px;margin-top:20px;border-left:3px solid #27ae60;">
@@ -211,7 +213,7 @@ function buildAdminEmail(params: {
     <h2 style="font-family:Georgia,serif;font-size:22px;font-weight:400;margin:0 0 6px;">
       🛍️ Nuevo pedido recibido
     </h2>
-    <p style="font-size:13px;color:#6E655C;margin:0 0 24px;">Pago: <strong style="color:#1C1917;">${status.toUpperCase()}</strong> · ID: #${paymentId}${vipCode ? ` · VIP: ${vipCode}` : ""}</p>
+    <p style="font-size:13px;color:#6E655C;margin:0 0 24px;">Pago: <strong style="color:#1C1917;">${status.toUpperCase()}</strong> · Pedido: <strong style="color:#1C1917;">${orderId ?? `#${paymentId}`}</strong>${vipCode ? ` · VIP: ${vipCode}` : ""}</p>
 
     <div style="background:#FAF8F5;padding:16px 20px;margin-bottom:24px;">
       <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#A89F95;">Cliente</p>
@@ -258,12 +260,13 @@ export async function POST(req: NextRequest) {
       address:         ShippingAddress;
       total:           number;
       vipCode:         string;
+      orderId?:        string;
       trackingNumber?: string | null;
       labelUrl?:       string | null;
       carrier?:        string | null;
     };
 
-    const { paymentId, status, items, address, total, vipCode,
+    const { paymentId, status, items, address, total, vipCode, orderId,
             trackingNumber, labelUrl, carrier } = body;
 
     if (!address?.email || !items?.length) {
@@ -276,13 +279,13 @@ export async function POST(req: NextRequest) {
         from: FROM_EMAIL,
         to: [address.email],
         subject: `🎀 Confirmación de compra Carmeli · #${paymentId}`,
-        html: buildCustomerEmail({ address, items, total, paymentId, vipCode, trackingNumber, carrier }),
+        html: buildCustomerEmail({ address, items, total, paymentId, vipCode, orderId, trackingNumber, carrier }),
       }),
       getResend().emails.send({
         from: FROM_EMAIL,
         to: ADMIN_EMAILS,
-        subject: `🛔 Nuevo pedido · ${address.fullName} · ${fmt(total)} · #${paymentId}`,
-        html: buildAdminEmail({ address, items, total, paymentId, vipCode, status, trackingNumber, labelUrl, carrier }),
+        subject: `🛍️ Nuevo pedido · ${address.fullName} · ${fmt(total)} · ${orderId ?? `#${paymentId}`}`,
+        html: buildAdminEmail({ address, items, total, paymentId, vipCode, status, orderId, trackingNumber, labelUrl, carrier }),
       }),
     ]);
 

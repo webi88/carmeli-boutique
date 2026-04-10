@@ -89,10 +89,13 @@ export const useCartStore = create<CartState>()(
       // ── Actions ─────────────────────────────────────────────────────────────
       addItem: (product, size) => {
         set((state) => {
+          const stockAvailable = product.stock?.[size] ?? 0;
           const existing = state.items.find(
             (i) => i.product.id === product.id && i.size === size
           );
           if (existing) {
+            // Don't exceed stock
+            if (existing.quantity >= stockAvailable) return state;
             return {
               items: state.items.map((i) =>
                 i.product.id === product.id && i.size === size
@@ -101,6 +104,7 @@ export const useCartStore = create<CartState>()(
               ),
             };
           }
+          if (stockAvailable <= 0) return state;  // out of stock
           return { items: [...state.items, { product, size, quantity: 1 }] };
         });
       },
@@ -118,13 +122,21 @@ export const useCartStore = create<CartState>()(
           get().removeItem(productId, size);
           return;
         }
-        set((state) => ({
-          items: state.items.map((i) =>
-            i.product.id === productId && i.size === size
-              ? { ...i, quantity }
-              : i
-          ),
-        }));
+        set((state) => {
+          const item = state.items.find(
+            (i) => i.product.id === productId && i.size === size
+          );
+          // Cap at stock
+          const maxQty = item ? (item.product.stock?.[size as keyof typeof item.product.stock] ?? quantity) : quantity;
+          const capped = Math.min(quantity, maxQty);
+          return {
+            items: state.items.map((i) =>
+              i.product.id === productId && i.size === size
+                ? { ...i, quantity: capped }
+                : i
+            ),
+          };
+        });
       },
 
       setVipCode: (code) => set({ vipCode: code }),

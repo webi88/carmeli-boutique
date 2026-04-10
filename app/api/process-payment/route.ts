@@ -140,6 +140,7 @@ export async function POST(req: NextRequest) {
       // 3. Create Skydropx shipment via pro API (OAuth2)
       let trackingNumber: string | undefined;
       let labelUrl: string | undefined;
+      let carrier: string | undefined;
       if (process.env.SKYDROPX_API_KEY) {
         try {
           const shipment = await createSkydropxShipment(
@@ -152,7 +153,8 @@ export async function POST(req: NextRequest) {
           );
           trackingNumber = shipment?.trackingNumber ?? undefined;
           labelUrl       = shipment?.labelUrl       ?? undefined;
-          console.log("[process-payment] Skydropx shipment:", trackingNumber);
+          carrier        = shipment?.carrier        ?? undefined;
+          console.log("[process-payment] Skydropx shipment:", trackingNumber, carrier);
         } catch (e) { console.error("[process-payment] Skydropx failed:", e); }
       }
 
@@ -166,7 +168,8 @@ export async function POST(req: NextRequest) {
             paymentId: result.id,
             status:    result.status,
             items, address, total, vipCode,
-            trackingNumber, labelUrl,
+            orderId,
+            trackingNumber, labelUrl, carrier,
           }),
         });
       } catch (e) { console.error("Email trigger failed:", e); }
