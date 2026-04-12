@@ -37,8 +37,7 @@ export default function MercadoPagoWrapper({ initialization, onSubmit }: Mercado
       className="w-full mp-brick-wrapper"
       style={{
         touchAction: 'manipulation',
-        WebkitTransform: 'translateZ(0)',
-        isolation: 'isolate',
+        position: 'relative',
       }}
     >
       {/* Inline CSS override: oculta título duplicado del Brick, aplica tipografía */}
@@ -53,11 +52,18 @@ export default function MercadoPagoWrapper({ initialization, onSubmit }: Mercado
           font-family: var(--font-sans), system-ui, sans-serif !important;
           letter-spacing: 0.02em !important;
         }
-        .mp-brick-wrapper input {
+        .mp-brick-wrapper input,
+        .mp-brick-wrapper input[type="text"],
+        .mp-brick-wrapper input[name*="holder"],
+        .mp-brick-wrapper input[name*="name"],
+        .mp-brick-wrapper input[autocomplete*="name"],
+        .mp-brick-wrapper input[autocomplete*="cc-name"] {
           font-family: var(--font-sans), system-ui, sans-serif !important;
           touch-action: manipulation !important;
           -webkit-user-select: text !important;
+          -webkit-user-modify: read-write-plaintext-only !important;
           user-select: text !important;
+          pointer-events: auto !important;
         }
       `}</style>
       <Payment

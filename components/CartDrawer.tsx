@@ -381,7 +381,7 @@ export default function CartDrawer() {
                   {/* Show MP Checkout Brick once form is validated */}
                   {showBrick ? (
                     /* key estable basado en total para evitar duplicados */
-                    <div key={`mp-brick-${finalTotal}`} style={{ touchAction: 'manipulation' }}>
+                    <div key={`mp-brick-${finalTotal}`} style={{ touchAction: 'manipulation', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}>
                       {error && <p className="text-xs text-red-500 font-sans mb-3">{error}</p>}
                       {paying && (
                         <div className="flex items-center justify-center gap-2 py-4 text-xs font-sans text-[var(--color-stone-400)]">
