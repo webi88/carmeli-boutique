@@ -19,9 +19,9 @@ const fmt = (n: number) =>
 interface ShippingData {
   name: string; email: string; phone: string;
   address: string; numExterior: string; interior: string; referencias: string;
-  city: string; state: string; zip: string;
+  colonia: string; city: string; state: string; zip: string;
 }
-const EMPTY_SHIPPING: ShippingData = { name: "", email: "", phone: "", address: "", numExterior: "", interior: "", referencias: "", city: "", state: "", zip: "" };
+const EMPTY_SHIPPING: ShippingData = { name: "", email: "", phone: "", address: "", numExterior: "", interior: "", referencias: "", colonia: "", city: "", state: "", zip: "" };
 
 export default function CartDrawer() {
   const router = useRouter();
@@ -392,7 +392,12 @@ export default function CartDrawer() {
                       <MercadoPagoWrapper
                         initialization={{
                           amount: finalTotal,
-                          payer: { email: shippingData.email },
+                          payer: {
+                            email: shippingData.email,
+                            // Pass customer name so the Brick pre-fills the cardholder
+                            // field — prevents cc_rejected_bad_filled_other on mobile
+                            name: shippingData.name,
+                          },
                         }}
                         onSubmit={async ({ formData }: any) => {
                           if (paying) return;
@@ -412,7 +417,7 @@ export default function CartDrawer() {
                                   street:      shippingData.address,
                                   numExterior: shippingData.numExterior,
                                   numInterior: shippingData.interior,
-                                  colonia:     "",
+                                  colonia:     shippingData.colonia,
                                   referencias: shippingData.referencias,
                                   city:        shippingData.city,
                                   state:       shippingData.state,
@@ -423,15 +428,22 @@ export default function CartDrawer() {
                               }),
                             });
                             const data = await res.json();
+                            // API returns 402 for rejected/non-approved payments
                             if (!res.ok) throw new Error(data.error ?? "Error al procesar el pago");
                             const status = data.status as string;
-                            // First navigate, then clear to avoid re-renders causing duplicate bricks
-                            const destination = status === "pending"
-                              ? "/checkout/success?pendiente=1"
-                              : "/checkout/success";
-                            clearCart();
-                            handleClose();
-                            router.push(destination);
+                            // Only navigate to success for genuinely approved or pending (OXXO/transfer) payments
+                            if (status === "approved") {
+                              clearCart();
+                              handleClose();
+                              router.push("/checkout/success");
+                            } else if (status === "in_process" || status === "pending") {
+                              clearCart();
+                              handleClose();
+                              router.push("/checkout/success?pendiente=1");
+                            } else {
+                              // Rejected or unknown — show error, keep brick visible so user can retry
+                              throw new Error(data.error ?? `Pago no aprobado (${status}). Intenta de nuevo.`);
+                            }
                           } catch (err: any) {
                             setError(err.message ?? "Error inesperado");
                             setPaying(false);
@@ -477,6 +489,7 @@ export default function CartDrawer() {
                               setShippingData((d) => ({
                                 ...d,
                                 address: [street, colonia].filter(Boolean).join(", "),
+                                colonia: colonia || d.colonia,
                                 city: city || d.city,
                                 state: state || d.state,
                                 zip: zip || d.zip,

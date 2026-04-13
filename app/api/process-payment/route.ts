@@ -28,6 +28,27 @@ function getPayment(): Payment {
   return _payment;
 }
 
+// ── Rejection reason helper ───────────────────────────────────────────────────
+function getRejectMessage(statusDetail: string): string {
+  const map: Record<string, string> = {
+    cc_rejected_bad_filled_card_number: "Número de tarjeta incorrecto. Verifica los datos e intenta de nuevo.",
+    cc_rejected_bad_filled_date:        "Fecha de vencimiento incorrecta. Verifica e intenta de nuevo.",
+    cc_rejected_bad_filled_other:       "Dato de tarjeta incorrecto. Verifica e intenta de nuevo.",
+    cc_rejected_bad_filled_security_code: "CVV/CVC incorrecto. Verifica el código de seguridad.",
+    cc_rejected_blacklist:              "No pudimos procesar tu pago. Intenta con otra tarjeta.",
+    cc_rejected_call_for_authorize:     "Tu banco necesita que autorices este pago. Llámales o intenta con otra tarjeta.",
+    cc_rejected_card_disabled:          "Tu tarjeta está desactivada. Contáctate con tu banco.",
+    cc_rejected_card_error:             "No pudimos procesar tu tarjeta. Intenta de nuevo o usa otra.",
+    cc_rejected_duplicated_payment:     "Pago duplicado. Ya realizaste este pago recientemente.",
+    cc_rejected_high_risk:              "Pago rechazado por seguridad. Intenta con otra tarjeta o método de pago.",
+    cc_rejected_insufficient_amount:    "Fondos insuficientes en tu tarjeta.",
+    cc_rejected_invalid_installments:   "No se permiten meses sin intereses con esta tarjeta.",
+    cc_rejected_max_attempts:           "Alcanzaste el límite de intentos. Intenta más tarde o usa otra tarjeta.",
+    cc_rejected_other_reason:           "Tu banco rechazó el pago. Contáctate con ellos o usa otra tarjeta.",
+  };
+  return map[statusDetail] ?? "Pago rechazado. Intenta con otra tarjeta o método de pago.";
+}
+
 // ── Main handler ─────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
@@ -73,15 +94,26 @@ export async function POST(req: NextRequest) {
         identification: formData.payer?.identification,
       },
       metadata: {
-        customer_name:    address.fullName,
-        customer_phone:   address.phone,
-        shipping_address: [
-          address.street,
-          address.numExterior ? `#${address.numExterior}` : "",
-          address.numInterior ? `Int. ${address.numInterior}` : "",
-          address.city, address.state, address.zip,
-        ].filter(Boolean).join(", "),
-        vip_code:         vipCode,
+        // Full address object so the MP webhook can create the shipment too
+        address: {
+          fullName:    address.fullName,
+          email:       address.email,
+          phone:       address.phone,
+          street:      address.street,
+          numExterior: address.numExterior ?? "",
+          numInterior: address.numInterior ?? "",
+          colonia:     (address as any).colonia ?? "",
+          city:        address.city,
+          state:       address.state,
+          zip:         address.zip,
+        },
+        items: items.map((i) => ({
+          productId: i.product.id,
+          size:      i.size,
+          quantity:  i.quantity,
+        })),
+        total,
+        vipCode,
       },
     };
 
@@ -103,6 +135,8 @@ export async function POST(req: NextRequest) {
     }
 
     const orderId = `CARMELI-${result.id ?? Date.now()}`;
+    // Always log so Vercel shows the exact rejection reason
+    console.log(`[process-payment] Payment result — id:${result.id} status:${result.status} detail:${result.status_detail} method:${result.payment_method_id}`);
 
     if (result.status === "approved") {
       // 1. Deduct stock
@@ -184,12 +218,21 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({
-      status:       result.status,
-      paymentId:    result.id,
-      statusDetail: result.status_detail,
-      orderId,
-    });
+    // Payment was not approved (rejected, in_process, etc.) — return 402 so
+    // the frontend's !res.ok check properly shows an error instead of redirecting
+    // to the success page.
+    const statusDetail = result.status_detail ?? "";
+    const userMessage =
+      result.status === "rejected"
+        ? getRejectMessage(statusDetail)
+        : result.status === "in_process"
+        ? "Tu pago está en proceso de verificación. Te notificaremos por correo."
+        : `Pago no aprobado (${result.status}). Intenta de nuevo.`;
+
+    return NextResponse.json(
+      { error: userMessage, status: result.status, statusDetail, paymentId: result.id, orderId },
+      { status: 402 }
+    );
 
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal server error";

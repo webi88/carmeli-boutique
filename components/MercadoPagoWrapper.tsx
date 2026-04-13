@@ -69,8 +69,21 @@ export default function MercadoPagoWrapper({ initialization, onSubmit }: Mercado
       <Payment
         initialization={{
           amount: initialization.amount,
-          // Pre-fill payer email to suppress the email field in the brick
-          payer: { email: initialization.payer?.email ?? '' },
+          payer: {
+            // Pre-fill email to suppress the email field in the brick
+            email: initialization.payer?.email ?? '',
+            // Pre-fill cardholder name via firstName/lastName.
+            // On iOS, the holder name input inside MP's iframe loses its value
+            // when the virtual keyboard causes scroll inside a fixed drawer.
+            // Result: empty cardholder_name → cc_rejected_bad_filled_other.
+            // Passing the name here makes the Brick auto-populate the field.
+            ...(initialization.payer?.name
+              ? {
+                  firstName: (initialization.payer.name as string).split(' ')[0] ?? '',
+                  lastName:  (initialization.payer.name as string).split(' ').slice(1).join(' ') || '.',
+                }
+              : {}),
+          },
         }}
         onSubmit={onSubmit}
         customization={{
