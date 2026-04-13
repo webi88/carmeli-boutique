@@ -218,19 +218,21 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Payment was not approved (rejected, in_process, etc.) — return 402 so
-    // the frontend's !res.ok check properly shows an error instead of redirecting
-    // to the success page.
-    const statusDetail = result.status_detail ?? "";
-    const userMessage =
-      result.status === "rejected"
-        ? getRejectMessage(statusDetail)
-        : result.status === "in_process"
-        ? "Tu pago está en proceso de verificación. Te notificaremos por correo."
-        : `Pago no aprobado (${result.status}). Intenta de nuevo.`;
+    // in_process / pending (e.g. OXXO cash, bank transfer) —
+    // return 202 Accepted so the frontend's !res.ok check passes and the
+    // status-based routing logic can redirect to /checkout/success?pendiente=1
+    if (result.status === "in_process" || result.status === "pending") {
+      return NextResponse.json(
+        { status: result.status, statusDetail: result.status_detail, paymentId: result.id, orderId },
+        { status: 202 }
+      );
+    }
 
+    // Truly rejected — return 402 so the frontend shows an error and keeps
+    // the brick open for the user to retry with another card.
+    const statusDetail = result.status_detail ?? "";
     return NextResponse.json(
-      { error: userMessage, status: result.status, statusDetail, paymentId: result.id, orderId },
+      { error: getRejectMessage(statusDetail), status: result.status, statusDetail, paymentId: result.id, orderId },
       { status: 402 }
     );
 

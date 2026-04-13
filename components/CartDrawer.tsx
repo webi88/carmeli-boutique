@@ -139,6 +139,8 @@ export default function CartDrawer() {
 
   const handleGoToPayment = () => {
     if (!validateForm()) return;
+    setError(null);   // clear any error from a previous payment attempt
+    setPaying(false);
     setShowBrick(true);
   };
 
