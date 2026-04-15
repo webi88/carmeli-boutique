@@ -104,6 +104,8 @@ interface SkydropxShipmentResult {
   service:        string | null;
   cost:           number | null;
   rawShipment:    unknown;
+  pickupNumber:   string | null;  // Num. de recolección programada
+  pickupDate:     string | null;  // Fecha YYYY-MM-DD de la recolección
 }
 
 /**
@@ -263,6 +265,26 @@ export async function createSkydropxShipment(
                       ?? d?.data?.label_url
                       ?? null;
 
+  // Extract shipment ID for pickup scheduling
+  const shipmentId: string | null =
+    d?.data?.id ?? d?.id ?? d?.data?.attributes?.id ?? null;
+
+  // ── 5. Schedule pickup (non-fatal — shipment succeeds even if this fails) ──
+  let pickupResult: { pickupNumber: string | null; pickupDate: string | null } = {
+    pickupNumber: null,
+    pickupDate:   null,
+  };
+
+  if (shipmentId) {
+    try {
+      pickupResult = await schedulePickup(headers, shipmentId);
+    } catch (err) {
+      console.error("[Skydropx] Pickup scheduling failed (non-fatal):", err);
+    }
+  } else {
+    console.warn("[Skydropx] Could not extract shipment ID — skipping pickup scheduling");
+  }
+
   return {
     trackingNumber,
     labelUrl,
@@ -270,5 +292,96 @@ export async function createSkydropxShipment(
     service:     cheapest.provider_service_name,
     cost:        parseFloat(cheapest.total),
     rawShipment: shipData,
+    pickupNumber: pickupResult.pickupNumber,
+    pickupDate:   pickupResult.pickupDate,
   };
+}
+
+// ── Pickup helpers ────────────────────────────────────────────────────────────
+
+/**
+ * Returns the next business day (Mon–Fri) as "YYYY-MM-DD" in Mexico City time.
+ * If today is Friday → next Monday. Weekends → Monday.
+ */
+function nextBusinessDay(): string {
+  // Use Mexico City offset (UTC-6 standard / UTC-5 summer)
+  // Simple approach: just add 1 day and skip weekends
+  const now = new Date();
+  const candidate = new Date(now);
+  candidate.setDate(candidate.getDate() + 1);
+
+  // Skip weekends: 0 = Sunday, 6 = Saturday
+  while (candidate.getDay() === 0 || candidate.getDay() === 6) {
+    candidate.setDate(candidate.getDate() + 1);
+  }
+
+  // Format as YYYY-MM-DD
+  const y = candidate.getFullYear();
+  const m = String(candidate.getMonth() + 1).padStart(2, "0");
+  const day = String(candidate.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Schedules a pickup via POST /api/v1/pickups.
+ * Non-fatal: caller should catch errors.
+ */
+async function schedulePickup(
+  headers: Record<string, string>,
+  shipmentId: string,
+): Promise<{ pickupNumber: string | null; pickupDate: string | null }> {
+  const originS        = getOriginShipmentAddress();
+  const scheduledDate  = nextBusinessDay();
+  const timeFrom       = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00";
+  const timeTo         = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
+
+  const pickupBody = {
+    pickup: {
+      shipment_id:    shipmentId,
+      scheduled_date: scheduledDate,
+      time_from:      timeFrom,
+      time_to:        timeTo,
+      address: {
+        name:      originS.name,
+        company:   originS.company,
+        street1:   originS.street1,
+        street2:   originS.street2 || undefined,
+        phone:     originS.phone,
+        email:     originS.email,
+        reference: originS.reference || undefined,
+        zip:       process.env.SKYDROPX_PICKUP_ZIP   ?? "52764",
+        city:      process.env.SKYDROPX_PICKUP_CITY  ?? "Huixquilucan",
+        state:     process.env.SKYDROPX_PICKUP_STATE ?? "Estado de México",
+        country:   "MX",
+      },
+    },
+  };
+
+  console.log("[Skydropx] Scheduling pickup:", JSON.stringify(pickupBody, null, 2));
+
+  const res = await fetch(`${BASE}/api/v1/pickups`, {
+    method:  "POST",
+    headers,
+    body:    JSON.stringify(pickupBody),
+  });
+
+  const raw = await res.json() as Record<string, unknown>;
+
+  if (!res.ok) {
+    console.error("[Skydropx] Pickup API error:", res.status, JSON.stringify(raw));
+    throw new Error(`Skydropx pickup error (${res.status}): ${JSON.stringify(raw)}`);
+  }
+
+  console.log("[Skydropx] Pickup scheduled:", JSON.stringify(raw).slice(0, 400));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const p = raw as any;
+  const pickupNumber: string | null =
+    p?.data?.attributes?.confirmation_number
+    ?? p?.confirmation_number
+    ?? p?.data?.id
+    ?? p?.id
+    ?? null;
+
+  return { pickupNumber, pickupDate: scheduledDate };
 }
