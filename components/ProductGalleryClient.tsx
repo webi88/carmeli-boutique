@@ -269,6 +269,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             added={added}
             handleAddToCart={handleAddToCart}
             handleBuyNow={handleBuyNow}
+            onVariantSelect={(id) => router.push(`/product/${id}`)}
           />
           <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
           <ProductReviews productId={product.id} productName={product.name} />
@@ -336,6 +337,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             added={added}
             handleAddToCart={handleAddToCart}
             handleBuyNow={handleBuyNow}
+            onVariantSelect={(id) => router.push(`/product/${id}`)}
           />
 
           {/* Trust badges */}
@@ -409,7 +411,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
 
 
 function ProductFormSection({
-  product, selectedSize, setSelectedSize, sizeError, added, handleAddToCart, handleBuyNow,
+  product, selectedSize, setSelectedSize, sizeError, added, handleAddToCart, handleBuyNow, onVariantSelect,
 }: {
   product: Product;
   selectedSize: Size | null;
@@ -418,6 +420,7 @@ function ProductFormSection({
   added: boolean;
   handleAddToCart: () => void;
   handleBuyNow: () => void;
+  onVariantSelect?: (variantId: string) => void;
 }) {
   const totalStock = Object.values(product.stock).reduce((a, b) => a + b, 0);
   const isFullyOutOfStock = totalStock === 0;
@@ -433,60 +436,98 @@ function ProductFormSection({
     Marfil: "#F0EAD6", Coral: "#E8856E", "Azul cielo": "#87CEEB",
   };
 
-  // Si el producto trae color del Sheet, úsalo como único swatch (preseleccionado)
+  // Color swatches:
+  // — Si el producto tiene variantes (cargado via getGroupedProductById), muestra TODAS
+  //   y navega al hacer click en una variante distinta.
+  // — Si no hay variantes, muestra solo el color del producto actual (sin navegación).
   const productColor = product.color?.trim();
-  const colors: { name: string; hex: string }[] = productColor
-    ? [{ name: productColor, hex: COLOR_HEX[productColor] ?? "#D9D1C7" }]
-    : []; // sin fallback — si no hay color en el Sheet, no muestra swatches
+  const hasVariants = (product.variants ?? []).length > 1;
 
-  const [selectedColor, setSelectedColor] = useState<string | null>(productColor ?? null);
+  const [hoveredColor, setHoveredColor] = useState<string | null>(null);
 
   return (
     <div className="space-y-5">
       {/* Selector de colores */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="font-sans text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-400)]">Color</p>
-          {selectedColor && (
-            <p className="font-sans text-[10px] text-[var(--color-stone-600)] tracking-wide">{selectedColor}</p>
-          )}
+      {(hasVariants || productColor) && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="font-sans text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-400)]">Color</p>
+            <p className="font-sans text-[10px] text-[var(--color-stone-600)] tracking-wide">
+              {hoveredColor ?? productColor ?? ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {hasVariants
+              ? (product.variants ?? []).map((v) => {
+                  const isCurrent = v.id === product.id;
+                  return (
+                    <button
+                      key={v.id}
+                      title={v.color}
+                      aria-label={v.color}
+                      onClick={() => !isCurrent && onVariantSelect?.(v.id)}
+                      onMouseEnter={() => setHoveredColor(v.color)}
+                      onMouseLeave={() => setHoveredColor(null)}
+                      className={`relative shrink-0 focus:outline-none ${
+                        isCurrent ? "cursor-default" : "cursor-pointer hover:scale-110"
+                      } transition-transform duration-200`}
+                      style={{
+                        backgroundColor: v.hex,
+                        width: "2rem",
+                        height: "2rem",
+                        borderRadius: "50%",
+                        border: "none",
+                        padding: 0,
+                        display: "block",
+                      }}
+                    >
+                      {/* Ring on current variant */}
+                      {isCurrent && (
+                        <span style={{
+                          position: "absolute", inset: "-4px",
+                          borderRadius: "50%",
+                          border: "2px solid var(--color-charcoal)",
+                          pointerEvents: "none",
+                        }} />
+                      )}
+                      {/* Inner border for light colors */}
+                      <span style={{
+                        position: "absolute", inset: 0,
+                        borderRadius: "50%",
+                        border: "1px solid rgba(0,0,0,0.12)",
+                        pointerEvents: "none",
+                      }} />
+                    </button>
+                  );
+                })
+              : productColor
+              ? (
+                  // Sin variantes — solo muestra el color actual, sin navegación
+                  <span
+                    title={productColor}
+                    style={{
+                      backgroundColor: COLOR_HEX[productColor] ?? "#D9D1C7",
+                      width: "2rem",
+                      height: "2rem",
+                      borderRadius: "50%",
+                      display: "block",
+                      border: "2px solid var(--color-charcoal)",
+                      position: "relative",
+                    }}
+                  >
+                    <span style={{
+                      position: "absolute", inset: 0,
+                      borderRadius: "50%",
+                      border: "1px solid rgba(0,0,0,0.12)",
+                      pointerEvents: "none",
+                    }} />
+                  </span>
+                )
+              : null
+            }
+          </div>
         </div>
-        <div className="flex gap-3">
-          {colors.map(({ name, hex }) => (
-            <button
-              key={name}
-              onClick={() => setSelectedColor(selectedColor === name ? null : name)}
-              title={name}
-              aria-label={name}
-              className="relative shrink-0 transition-transform duration-200 hover:scale-110 focus:outline-none cursor-pointer"
-              style={{
-                backgroundColor: hex,
-                width: '2rem',
-                height: '2rem',
-                borderRadius: '50%',
-                border: 'none',
-                padding: 0,
-                display: 'block',
-              }}
-            >
-              {selectedColor === name && (
-                <span style={{
-                  position: 'absolute', inset: '-4px',
-                  borderRadius: '50%',
-                  border: '2px solid var(--color-charcoal)',
-                  pointerEvents: 'none',
-                }} />
-              )}
-              <span style={{
-                position: 'absolute', inset: 0,
-                borderRadius: '50%',
-                border: '1px solid rgba(0,0,0,0.12)',
-                pointerEvents: 'none',
-              }} />
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">

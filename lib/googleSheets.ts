@@ -220,12 +220,40 @@ export async function getGroupedProducts(): Promise<Product[]> {
 }
 
 /**
- * Fetches a single product by ID (SKU or NUM).
+ * Fetches a single product by NUM id, enriched with ALL color siblings as variants.
+ * Use this on the product detail page so clicking a color swatch navigates to that variant.
+ */
+export async function getGroupedProductById(id: string): Promise<Product | null> {
+  const all = await getProducts();
+  const target = all.find((p) => p.id === id);
+  if (!target) return null;
+
+  // Find all siblings that share the same name (= same group)
+  const nameKey = target.name.trim().toLowerCase();
+  const siblings = all.filter((p) => p.name.trim().toLowerCase() === nameKey);
+
+  if (siblings.length <= 1) return target; // solo un color — sin variantes
+
+  return {
+    ...target,
+    variants: siblings.map((s) => ({
+      id: s.id,
+      color: s.color ?? "Único",
+      hex: COLOR_HEX[s.color ?? ""] ?? "#D9D1C7",
+      image: s.images[0] ?? "",
+    })),
+    skus: siblings.map((s) => s.sku ?? "").filter(Boolean),
+  };
+}
+
+/**
+ * Fetches a single product by ID (legacy — no variants).
  */
 export async function getProductById(id: string): Promise<Product | null> {
   const all = await getProducts();
   return all.find((p) => p.id === id) ?? null;
 }
+
 
 // ── Write (Stock Deduction) ──────────────────────────────────────────────────
 

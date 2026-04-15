@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { getProducts, getProductById } from "@/lib/googleSheets";
+import { getProducts, getGroupedProductById } from "@/lib/googleSheets";
 import ProductGalleryClient from "@/components/ProductGalleryClient";
 import type { Product } from "@/lib/types";
 
@@ -11,7 +11,7 @@ export const revalidate = 60;
 async function getProductWithFallback(id: string): Promise<Product | null> {
   try {
     // Decode in case SKU was URL-encoded (e.g. slashes, accents)
-    return await getProductById(decodeURIComponent(id));
+    return await getGroupedProductById(decodeURIComponent(id));
   } catch {
     return null;
   }
