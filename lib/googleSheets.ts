@@ -148,9 +148,9 @@ export async function getProducts(): Promise<Product[]> {
       return !allEmpty;
     })
     .map(rowToProduct)
-    // rowToProduct already sanitizes #VALUE! SKUs → falls back to NUM
-    // Only exclude if somehow both SKU and NUM resulted in a broken ID
-    .filter((p) => p.name && p.category && p.id && !p.id.startsWith("#"));
+    // Only exclude rows with a broken/missing ID or name.
+    // Category is NOT required — some rows legitimately omit it.
+    .filter((p) => p.name && p.id && !p.id.startsWith("#"));
 }
 
 // Mapa de nombre de color → hex para los swatches

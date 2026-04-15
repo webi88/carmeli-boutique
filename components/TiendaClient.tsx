@@ -90,7 +90,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
     const sizeOk  = !activeSize || (p.stock[activeSize as keyof typeof p.stock] ?? 0) > 0;
     const colorOk = !activeColor || (p.color ?? "").toLowerCase() === activeColor.toLowerCase();
     const term    = (inlineSearch || searchQuery).toLowerCase();
-    const qOk     = !term || p.name.toLowerCase().includes(term) || p.category.toLowerCase().includes(term) || p.collection.toLowerCase().includes(term);
+    const qOk     = !term || p.name.toLowerCase().includes(term) || p.category.toLowerCase().includes(term) || p.collection.toLowerCase().includes(term) || (p.sku ?? "").toLowerCase().includes(term) || (p.brand ?? "").toLowerCase().includes(term);
     return catOk && colOk && sizeOk && colorOk && qOk;
   });
 

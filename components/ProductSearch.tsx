@@ -59,7 +59,8 @@ export default function ProductSearch({
           (p) =>
             p.name.toLowerCase().includes(lower) ||
             p.category.toLowerCase().includes(lower) ||
-            p.collection.toLowerCase().includes(lower)
+            p.collection.toLowerCase().includes(lower) ||
+            (p.sku ?? "").toLowerCase().includes(lower)
         )
         .slice(0, 6);
       setResults(filtered);
