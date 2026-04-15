@@ -27,6 +27,7 @@ export interface Product {
   images: string[];     // [Q, R, S, T] — URLs de Cloudinary
   stock: Record<Size, number>;
   variants?: ProductVariant[]; // Otros colores del mismo producto
+  skus?: string[];      // Todos los SKUs de las variantes (para búsqueda)
 }
 
 export interface CartItem {

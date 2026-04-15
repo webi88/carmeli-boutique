@@ -61,15 +61,22 @@ async function fetchSheetRows(): Promise<string[][]> {
 
   const data = JSON.parse(jsonMatch[1]) as {
     table: {
-      cols: { label: string }[];
-      rows: { c: ({ v: unknown } | null)[] }[];
+      cols: { label: string; type: string }[];
+      rows: { c: ({ v: unknown; f?: string } | null)[] }[];
     };
   };
 
-  // Convert to simple string[][] (skip header row — Google already excludes headers
-  // from .rows, but column labels are in .cols)
+  // Convert to simple string[][].
+  // IMPORTANT: gviz types the NUM column as NUMBER because most rows have integers.
+  // Text-like values (e.g. "106A", "93A") come back as v:null but the REAL value
+  // is stored in the `f` (formatted) field. We must use `f` as a fallback.
   return data.table.rows.map((row) =>
-    row.c.map((cell) => (cell?.v != null ? String(cell.v) : ""))
+    row.c.map((cell) => {
+      if (cell == null) return "";
+      if (cell.v != null) return String(cell.v);
+      if (cell.f != null) return String(cell.f); // <- key fix for mixed-type cols
+      return "";
+    })
   );
 }
 
@@ -193,6 +200,9 @@ export async function getGroupedProducts(): Promise<Product[]> {
         image: s.images[0] ?? "",
       }));
     }
+
+    // Collect ALL sibling SKUs so any variant can be found by SKU search
+    main.skus = siblings.map((s) => s.sku ?? "").filter(Boolean);
 
     result.push(main);
   }
