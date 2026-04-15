@@ -87,12 +87,12 @@ export interface CustomerAddress {
   email:       string;
 }
 
-// ── Standard parcel for clothing (40×40×30 cm, ~1.5 kg for 3-4 prendas) ──────
+// ── Standard parcel — Bolsa mensajería NeiPack 28×35 cm, ~1 kg ──────────────
 const PARCEL = {
-  weight:        1.5,
-  height:        30,
-  width:         40,
-  length:        40,
+  weight:        1.0,
+  height:        10,
+  width:         28,
+  length:        35,
   mass_unit:     "KG",
   distance_unit: "CM",
 };

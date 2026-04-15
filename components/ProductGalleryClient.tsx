@@ -622,7 +622,7 @@ function AccordionBlock({
       </AccordionItem>
       <AccordionItem id="ship" label="Envío y devoluciones">
         <p className="text-[13px] font-sans text-[var(--color-stone-600)] leading-relaxed">
-          Envío $150 MXN · Gratis en compras ≥ $3,000 MXN. Tiempo: 3–5 días hábiles. Cambios hasta 15 días hábiles.
+          Envío $150 MXN · Gratis en compras ≥ $3,000 MXN. Tiempo: 3–5 días hábiles. Cambios hasta 7 días hábiles.
         </p>
       </AccordionItem>
       <AccordionItem id="care" label="Cuidado del tejido">

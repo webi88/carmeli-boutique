@@ -19,7 +19,7 @@ export default function DevolucionesPage() {
         {/* Quick Summary */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
           {[
-            { number: "15", label: "días hábiles para solicitar cambio" },
+            { number: "7", label: "días hábiles para solicitar cambio" },
             { number: "0", label: "costo de cambio por talla disponible" },
             { number: "3–5", label: "días hábiles para reembolso" },
           ].map(({ number, label }) => (
@@ -33,7 +33,7 @@ export default function DevolucionesPage() {
         <div className="space-y-8 font-sans text-sm text-[var(--color-stone-600)] leading-relaxed">
           <section>
             <h2 className="font-serif text-xl text-[var(--color-charcoal)] mb-3">Política de cambios</h2>
-            <p className="mb-3">Aceptamos cambios de talla o color dentro de los <strong>15 días hábiles</strong> posteriores a la recepción de tu pedido, siempre que:</p>
+            <p className="mb-3">Aceptamos cambios de talla o color dentro de los <strong>7 días hábiles</strong> posteriores a la recepción de tu pedido, siempre que:</p>
             <ul className="list-disc list-outside ml-4 space-y-1">
               <li>El artículo esté sin usar, sin lavar y con todas las etiquetas originales.</li>
               <li>Presente el embalaje original.</li>
@@ -68,7 +68,7 @@ export default function DevolucionesPage() {
           </section>
 
           <section>
-            <h2 className="font-serif text-xl text-[var(--color-charcoal)] mb-3">Artículos no elegibles</h2>
+            <h2 className="font-serif text-xl text-[var(--color-charcoal)] mb-3">Artículos no retornables</h2>
             <ul className="list-disc list-outside ml-4 space-y-1">
               <li>Artículos en oferta o liquidación marcados como <em>final sale</em>.</li>
               <li>Ropa interior o prendas de baño por higiene.</li>
