@@ -33,52 +33,61 @@ function toFloat(val: unknown): number {
 }
 
 /**
- * Fetches the sheet's JSON via Google's public visualization endpoint.
- * Returns an array of row arrays (each inner array = the cell values for that row).
- * The first row (headers) is skipped.
+ * Minimal RFC 4180 CSV parser.
+ * Handles quoted fields (which may contain commas) and escaped quotes ("").
+ * Returns an array of rows, each row is an array of string cell values.
+ */
+function parseCSV(text: string): string[][] {
+  const result: string[][] = [];
+  const src = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  let row: string[] = [];
+  let field = "";
+  let inQuotes = false;
+  let i = 0;
+
+  while (i < src.length) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"' && src[i + 1] === '"') { field += '"'; i += 2; }
+      else if (ch === '"') { inQuotes = false; i++; }
+      else { field += ch; i++; }
+    } else {
+      if (ch === '"') { inQuotes = true; i++; }
+      else if (ch === ',') { row.push(field); field = ""; i++; }
+      else if (ch === "\n") { row.push(field); result.push(row); row = []; field = ""; i++; }
+      else { field += ch; i++; }
+    }
+  }
+  if (field || row.length > 0) { row.push(field); result.push(row); }
+
+  return result;
+}
+
+/**
+ * Fetches all rows from the "Oficial" sheet via CSV export.
+ * CSV has NO column-type inference — every value is returned as a plain string.
+ * This is more robust than the gviz/tq endpoint, which silently converts
+ * mixed-type values (e.g. "106A" in a mostly-numeric column) to null.
  */
 async function fetchSheetRows(): Promise<string[][]> {
-  // Google Sheets public JSON endpoint (no auth required if sheet is public)
-  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+  // CSV export — no auth required if sheet is public
+  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
 
   const res = await fetch(url, {
-    next: { revalidate: 60 }, // ISR: refetch every 60s max
-    headers: { "Accept": "application/json" },
+    next: { revalidate: 60 }, // ISR: refetch every 60 s
   });
 
   if (!res.ok) {
-    throw new Error(`Google Sheets fetch failed: ${res.status} ${res.statusText}`);
+    throw new Error(`Google Sheets CSV fetch failed: ${res.status} ${res.statusText}`);
   }
 
   const text = await res.text();
+  const rows = parseCSV(text);
 
-  // Google returns: /*O_o*/\ngoogle.visualization.Query.setResponse({...});
-  // We need to extract the JSON object inside setResponse(...)
-  const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]+)\);?\s*$/);
-  if (!jsonMatch) {
-    throw new Error("Could not parse Google Sheets response");
-  }
-
-  const data = JSON.parse(jsonMatch[1]) as {
-    table: {
-      cols: { label: string; type: string }[];
-      rows: { c: ({ v: unknown; f?: string } | null)[] }[];
-    };
-  };
-
-  // Convert to simple string[][].
-  // IMPORTANT: gviz types the NUM column as NUMBER because most rows have integers.
-  // Text-like values (e.g. "106A", "93A") come back as v:null but the REAL value
-  // is stored in the `f` (formatted) field. We must use `f` as a fallback.
-  return data.table.rows.map((row) =>
-    row.c.map((cell) => {
-      if (cell == null) return "";
-      if (cell.v != null) return String(cell.v);
-      if (cell.f != null) return String(cell.f); // <- key fix for mixed-type cols
-      return "";
-    })
-  );
+  // First row is the header — skip it
+  return rows.slice(1);
 }
+
 
 function rowToProduct(row: string[]): Product {
   // Column mapping (0-indexed):
