@@ -251,7 +251,7 @@ export async function createSkydropxShipment(
   }
 
   const shipData = await shipRes.json() as Record<string, unknown>;
-  console.log("[Skydropx] Shipment created successfully:", JSON.stringify(shipData).slice(0, 500));
+  console.log("[Skydropx] Shipment created — full response:", JSON.stringify(shipData).slice(0, 800));
 
   // Extract tracking info — response shape may vary
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -265,9 +265,11 @@ export async function createSkydropxShipment(
                       ?? d?.data?.label_url
                       ?? null;
 
-  // Extract shipment ID for pickup scheduling
-  const shipmentId: string | null =
-    d?.data?.id ?? d?.id ?? d?.data?.attributes?.id ?? null;
+  // Extract shipment ID for pickup scheduling — convert to string always
+  const rawId = d?.data?.id ?? d?.id ?? d?.data?.attributes?.id ?? null;
+  const shipmentId: string | null = rawId != null ? String(rawId) : null;
+
+  console.log(`[Skydropx] Extracted shipmentId: ${shipmentId} (raw type: ${typeof rawId}, raw value: ${rawId})`);
 
   // ── 5. Schedule pickup (non-fatal — shipment succeeds even if this fails) ──
   let pickupResult: { pickupNumber: string | null; pickupDate: string | null } = {
@@ -304,8 +306,6 @@ export async function createSkydropxShipment(
  * If today is Friday → next Monday. Weekends → Monday.
  */
 function nextBusinessDay(): string {
-  // Use Mexico City offset (UTC-6 standard / UTC-5 summer)
-  // Simple approach: just add 1 day and skip weekends
   const now = new Date();
   const candidate = new Date(now);
   candidate.setDate(candidate.getDate() + 1);
@@ -315,7 +315,6 @@ function nextBusinessDay(): string {
     candidate.setDate(candidate.getDate() + 1);
   }
 
-  // Format as YYYY-MM-DD
   const y = candidate.getFullYear();
   const m = String(candidate.getMonth() + 1).padStart(2, "0");
   const day = String(candidate.getDate()).padStart(2, "0");
@@ -324,6 +323,11 @@ function nextBusinessDay(): string {
 
 /**
  * Schedules a pickup via POST /api/v1/pickups.
+ *
+ * The Pro API expects `shipments` as an array of shipment ID strings,
+ * NOT `shipment_id` (which was the old/incorrect format that caused
+ * silent failures — the pickup was simply never created).
+ *
  * Non-fatal: caller should catch errors.
  */
 async function schedulePickup(
@@ -335,13 +339,17 @@ async function schedulePickup(
   const timeFrom       = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00";
   const timeTo         = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
 
+  // ── Build pickup body using the correct Pro API format ──────────────────
   const pickupBody = {
     pickup: {
-      shipment_id:    shipmentId,
+      // Array of shipment IDs (Pro API format — NOT shipment_id singular)
+      shipments:      [shipmentId],
+      // Date fields: include both names to cover API version differences
+      date:           scheduledDate,
       scheduled_date: scheduledDate,
       time_from:      timeFrom,
       time_to:        timeTo,
-      address: {
+      address_from: {
         name:      originS.name,
         company:   originS.company,
         street1:   originS.street1,
@@ -368,11 +376,11 @@ async function schedulePickup(
   const raw = await res.json() as Record<string, unknown>;
 
   if (!res.ok) {
-    console.error("[Skydropx] Pickup API error:", res.status, JSON.stringify(raw));
-    throw new Error(`Skydropx pickup error (${res.status}): ${JSON.stringify(raw)}`);
+    console.error("[Skydropx] Pickup API error:", res.status, JSON.stringify(raw).slice(0, 500));
+    throw new Error(`Skydropx pickup error (${res.status}): ${JSON.stringify(raw).slice(0, 300)}`);
   }
 
-  console.log("[Skydropx] Pickup scheduled:", JSON.stringify(raw).slice(0, 400));
+  console.log("[Skydropx] Pickup scheduled successfully:", JSON.stringify(raw).slice(0, 500));
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = raw as any;
