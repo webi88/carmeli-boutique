@@ -251,57 +251,44 @@ export async function createSkydropxShipment(
   }
 
   const shipData = await shipRes.json() as Record<string, unknown>;
-  // Log the FULL response so we can debug extraction in Vercel logs
   console.log("[Skydropx] Shipment created — full response:", JSON.stringify(shipData));
 
-  // Helper to extract values from the response regardless of shape
+  // ── Extract tracking info using the REAL Pro API field names ─────────────
+  // Confirmed from debug endpoint:
+  //   • tracking  → data.attributes.master_tracking_number  (NOT tracking_number)
+  //   • label_url → included[type=package].attributes.label_url  (NOT data.attributes)
+  //   • id        → data.id  (UUID string) ✅
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function extract(data: any) {
+  function extract(d: any) {
     const trackingNumber: string | null =
-      data?.data?.attributes?.tracking_number
-      ?? data?.tracking_number
-      ?? data?.data?.tracking_number
+      d?.data?.attributes?.master_tracking_number          // ← real Pro API field
+      ?? d?.data?.attributes?.tracking_number              // fallback legacy
+      ?? (d?.included as any[])?.find((i: any) => i.type === "package")
+           ?.attributes?.tracking_number                   // fallback from included package
+      ?? d?.tracking_number
       ?? null;
+
+    // label_url lives in the included "package" object, not in shipment attributes
+    const pkg = (d?.included as any[])?.find((i: any) => i.type === "package");
     const labelUrl: string | null =
-      data?.data?.attributes?.label_url
-      ?? data?.label_url
-      ?? data?.data?.label_url
+      pkg?.attributes?.label_url
+      ?? d?.data?.attributes?.label_url                    // fallback
+      ?? d?.label_url
       ?? null;
-    const rawId = data?.data?.id ?? data?.id ?? data?.data?.attributes?.id ?? null;
-    const shipmentId: string | null = rawId != null ? String(rawId) : null;
+
+    const shipmentId: string | null = d?.data?.id ?? d?.id ?? null;
     return { trackingNumber, labelUrl, shipmentId };
   }
 
-  let { trackingNumber, labelUrl, shipmentId } = extract(shipData);
+  const initial = extract(shipData);
+  let trackingNumber = initial.trackingNumber;
+  let labelUrl       = initial.labelUrl;
+  const shipmentId   = initial.shipmentId;
+
   console.log(`[Skydropx] Initial extract — shipmentId:${shipmentId} tracking:${trackingNumber} label:${labelUrl}`);
 
-  // ── 5. Poll shipment until label is generated (max 5 × 4 s = 20 s) ─────────
-  // Skydropx generates labels asynchronously — tracking_number may be null
-  // on the initial response and populated only after a few seconds.
-  if (shipmentId && (!trackingNumber || !labelUrl)) {
-    console.log("[Skydropx] Label not ready yet — polling shipment for tracking number…");
-    for (let attempt = 0; attempt < 5; attempt++) {
-      await new Promise((r) => setTimeout(r, 4000));
-      const pollRes = await fetch(`${BASE}/api/v1/shipments/${shipmentId}`, { headers });
-      if (pollRes.ok) {
-        const pollData = await pollRes.json() as Record<string, unknown>;
-        const polled = extract(pollData);
-        console.log(`[Skydropx] Poll ${attempt + 1}: tracking=${polled.trackingNumber} label=${polled.labelUrl}`);
-        trackingNumber = polled.trackingNumber ?? trackingNumber;
-        labelUrl       = polled.labelUrl       ?? labelUrl;
-        if (trackingNumber && labelUrl) {
-          console.log("[Skydropx] Label ready after poll", attempt + 1);
-          break;
-        }
-      } else {
-        console.warn(`[Skydropx] Poll ${attempt + 1} failed: ${pollRes.status}`);
-      }
-    }
-  }
-
-  console.log(`[Skydropx] Final — shipmentId:${shipmentId} tracking:${trackingNumber} label:${labelUrl}`);
-
-  // ── 6. Schedule pickup (non-fatal — shipment succeeds even if this fails) ──
+  // ── 5. Schedule pickup IMMEDIATELY (uses shipmentId, not label) ───────────
+  // We do this before polling for the label so the pickup is registered ASAP.
   let pickupResult: { pickupNumber: string | null; pickupDate: string | null } = {
     pickupNumber: null,
     pickupDate:   null,
@@ -310,6 +297,7 @@ export async function createSkydropxShipment(
   if (shipmentId) {
     try {
       pickupResult = await schedulePickup(headers, shipmentId);
+      console.log("[Skydropx] Pickup scheduled:", pickupResult.pickupNumber, pickupResult.pickupDate);
     } catch (err) {
       console.error("[Skydropx] Pickup scheduling failed (non-fatal):", err);
     }
@@ -317,13 +305,33 @@ export async function createSkydropxShipment(
     console.warn("[Skydropx] Could not extract shipment ID — skipping pickup scheduling");
   }
 
+  // ── 6. Poll for label URL if not yet ready (max 4 × 4 s = 16 s) ─────────
+  // master_tracking_number is available immediately; label may take a few seconds.
+  if (shipmentId && !labelUrl) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      const pollRes = await fetch(`${BASE}/api/v1/shipments/${shipmentId}`, { headers });
+      if (pollRes.ok) {
+        const polled = extract(await pollRes.json());
+        console.log(`[Skydropx] Label poll ${attempt + 1}: tracking=${polled.trackingNumber} label=${polled.labelUrl}`);
+        trackingNumber = polled.trackingNumber ?? trackingNumber;
+        labelUrl       = polled.labelUrl       ?? labelUrl;
+        if (labelUrl) break;
+      } else {
+        console.warn(`[Skydropx] Label poll ${attempt + 1} failed: ${pollRes.status}`);
+      }
+    }
+  }
+
+  console.log(`[Skydropx] Final — shipmentId:${shipmentId} tracking:${trackingNumber} label:${labelUrl} pickup:${pickupResult.pickupNumber}`);
+
   return {
     trackingNumber,
     labelUrl,
-    carrier:     cheapest.provider_name,
-    service:     cheapest.provider_service_name,
-    cost:        parseFloat(cheapest.total),
-    rawShipment: shipData,
+    carrier:      cheapest.provider_name,
+    service:      cheapest.provider_service_name,
+    cost:         parseFloat(cheapest.total),
+    rawShipment:  shipData,
     pickupNumber: pickupResult.pickupNumber,
     pickupDate:   pickupResult.pickupDate,
   };
