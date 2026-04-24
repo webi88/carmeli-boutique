@@ -198,12 +198,12 @@ export async function createSkydropxShipment(
     throw new Error("Skydropx: no approved rates returned");
   }
 
-  // ── 3. Select the cheapest rate ───────────────────────────────────────────
+  // ── 3. Select the cheapest available rate ────────────────────────────────
   const cheapest = availableRates.sort(
     (a, b) => parseFloat(a.total) - parseFloat(b.total)
   )[0];
 
-  console.log(`[Skydropx] Cheapest rate: ${cheapest.provider_name} / ${cheapest.provider_service_name} — $${cheapest.total} (${cheapest.days} days)`);
+  console.log(`[Skydropx] Selected rate: ${cheapest.provider_name} / ${cheapest.provider_service_name} — $${cheapest.total} (${cheapest.days} days)`);
 
   // ── 4. Create shipment ────────────────────────────────────────────────────
   const originS = getOriginShipmentAddress();
@@ -294,13 +294,15 @@ export async function createSkydropxShipment(
     pickupDate:   null,
   };
 
-  if (shipmentId) {
+  if (shipmentId && !isDropship) {
     try {
       pickupResult = await schedulePickup(headers, shipmentId);
       console.log("[Skydropx] Pickup scheduled:", pickupResult.pickupNumber, pickupResult.pickupDate);
     } catch (err) {
       console.error("[Skydropx] Pickup scheduling failed (non-fatal):", err);
     }
+  } else if (isDropship) {
+    console.log(`[Skydropx] Pickup skipped — ${cheapest.provider_name} is a dropship carrier (drop-off at hub)`);
   } else {
     console.warn("[Skydropx] Could not extract shipment ID — skipping pickup scheduling");
   }
@@ -388,17 +390,20 @@ async function schedulePickup(
       time_from:      timeFrom,
       time_to:        timeTo,
       address_from: {
-        name:      originS.name,
-        company:   originS.company,
-        street1:   originS.street1,
-        street2:   originS.street2 || undefined,
-        phone:     originS.phone,
-        email:     originS.email,
-        reference: originS.reference || undefined,
-        zip:       process.env.SKYDROPX_PICKUP_ZIP   ?? "52764",
-        city:      process.env.SKYDROPX_PICKUP_CITY  ?? "Huixquilucan",
-        state:     process.env.SKYDROPX_PICKUP_STATE ?? "Estado de México",
-        country:   "MX",
+        name:         originS.name,
+        company:      originS.company,
+        street1:      originS.street1,
+        street2:      originS.street2 || undefined,
+        phone:        originS.phone,
+        email:        originS.email,
+        reference:    originS.reference || undefined,
+        // Use Pro API field names (postal_code / area_level* / country_code)
+        // NOT zip / city / state / country which caused silent failures
+        postal_code:  process.env.SKYDROPX_PICKUP_ZIP     ?? "52764",
+        area_level1:  process.env.SKYDROPX_PICKUP_STATE   ?? "México",
+        area_level2:  process.env.SKYDROPX_PICKUP_CITY    ?? "Huixquilucan",
+        area_level3:  process.env.SKYDROPX_PICKUP_COLONIA ?? "Jesús del Monte",
+        country_code: "MX",
       },
     },
   };
@@ -414,11 +419,11 @@ async function schedulePickup(
   const raw = await res.json() as Record<string, unknown>;
 
   if (!res.ok) {
-    console.error("[Skydropx] Pickup API error:", res.status, JSON.stringify(raw).slice(0, 500));
+    console.error("[Skydropx] Pickup API error:", res.status, JSON.stringify(raw));
     throw new Error(`Skydropx pickup error (${res.status}): ${JSON.stringify(raw).slice(0, 300)}`);
   }
 
-  console.log("[Skydropx] Pickup scheduled successfully:", JSON.stringify(raw).slice(0, 500));
+  console.log("[Skydropx] Pickup scheduled successfully — full response:", JSON.stringify(raw));
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = raw as any;
