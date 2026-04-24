@@ -60,10 +60,10 @@ export async function GET(req: NextRequest) {
     const pickupListData = await pickupListRes.json();
     log.step3_pickups_list = { status: pickupListRes.status, raw: pickupListData };
 
-    // ── 4. (optional) Test pickup creation ─────────────────────────────────
-    // Call with ?test_pickup=1 to attempt POST /api/v1/pickups and see the
-    // exact error/success response from Skydropx for the latest shipment.
-    if (testPickup) {
+    // ── 4. Test pickup creation (always runs) ──────────────────────────────
+    // Attempts POST /api/v1/pickups for the most recent non-cancelled shipment
+    // and returns the full raw response so we can diagnose any failures.
+    {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const shipments: any[] = (shipListData as any)?.data ?? [];
 
