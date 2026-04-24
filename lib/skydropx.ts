@@ -251,27 +251,57 @@ export async function createSkydropxShipment(
   }
 
   const shipData = await shipRes.json() as Record<string, unknown>;
-  console.log("[Skydropx] Shipment created — full response:", JSON.stringify(shipData).slice(0, 800));
+  // Log the FULL response so we can debug extraction in Vercel logs
+  console.log("[Skydropx] Shipment created — full response:", JSON.stringify(shipData));
 
-  // Extract tracking info — response shape may vary
+  // Helper to extract values from the response regardless of shape
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const d = shipData as any;
-  const trackingNumber = d?.data?.attributes?.tracking_number
-                      ?? d?.tracking_number
-                      ?? d?.data?.tracking_number
-                      ?? null;
-  const labelUrl       = d?.data?.attributes?.label_url
-                      ?? d?.label_url
-                      ?? d?.data?.label_url
-                      ?? null;
+  function extract(data: any) {
+    const trackingNumber: string | null =
+      data?.data?.attributes?.tracking_number
+      ?? data?.tracking_number
+      ?? data?.data?.tracking_number
+      ?? null;
+    const labelUrl: string | null =
+      data?.data?.attributes?.label_url
+      ?? data?.label_url
+      ?? data?.data?.label_url
+      ?? null;
+    const rawId = data?.data?.id ?? data?.id ?? data?.data?.attributes?.id ?? null;
+    const shipmentId: string | null = rawId != null ? String(rawId) : null;
+    return { trackingNumber, labelUrl, shipmentId };
+  }
 
-  // Extract shipment ID for pickup scheduling — convert to string always
-  const rawId = d?.data?.id ?? d?.id ?? d?.data?.attributes?.id ?? null;
-  const shipmentId: string | null = rawId != null ? String(rawId) : null;
+  let { trackingNumber, labelUrl, shipmentId } = extract(shipData);
+  console.log(`[Skydropx] Initial extract — shipmentId:${shipmentId} tracking:${trackingNumber} label:${labelUrl}`);
 
-  console.log(`[Skydropx] Extracted shipmentId: ${shipmentId} (raw type: ${typeof rawId}, raw value: ${rawId})`);
+  // ── 5. Poll shipment until label is generated (max 5 × 4 s = 20 s) ─────────
+  // Skydropx generates labels asynchronously — tracking_number may be null
+  // on the initial response and populated only after a few seconds.
+  if (shipmentId && (!trackingNumber || !labelUrl)) {
+    console.log("[Skydropx] Label not ready yet — polling shipment for tracking number…");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      const pollRes = await fetch(`${BASE}/api/v1/shipments/${shipmentId}`, { headers });
+      if (pollRes.ok) {
+        const pollData = await pollRes.json() as Record<string, unknown>;
+        const polled = extract(pollData);
+        console.log(`[Skydropx] Poll ${attempt + 1}: tracking=${polled.trackingNumber} label=${polled.labelUrl}`);
+        trackingNumber = polled.trackingNumber ?? trackingNumber;
+        labelUrl       = polled.labelUrl       ?? labelUrl;
+        if (trackingNumber && labelUrl) {
+          console.log("[Skydropx] Label ready after poll", attempt + 1);
+          break;
+        }
+      } else {
+        console.warn(`[Skydropx] Poll ${attempt + 1} failed: ${pollRes.status}`);
+      }
+    }
+  }
 
-  // ── 5. Schedule pickup (non-fatal — shipment succeeds even if this fails) ──
+  console.log(`[Skydropx] Final — shipmentId:${shipmentId} tracking:${trackingNumber} label:${labelUrl}`);
+
+  // ── 6. Schedule pickup (non-fatal — shipment succeeds even if this fails) ──
   let pickupResult: { pickupNumber: string | null; pickupDate: string | null } = {
     pickupNumber: null,
     pickupDate:   null,
