@@ -294,15 +294,13 @@ export async function createSkydropxShipment(
     pickupDate:   null,
   };
 
-  if (shipmentId && !isDropship) {
+  if (shipmentId) {
     try {
       pickupResult = await schedulePickup(headers, shipmentId);
       console.log("[Skydropx] Pickup scheduled:", pickupResult.pickupNumber, pickupResult.pickupDate);
     } catch (err) {
       console.error("[Skydropx] Pickup scheduling failed (non-fatal):", err);
     }
-  } else if (isDropship) {
-    console.log(`[Skydropx] Pickup skipped — ${cheapest.provider_name} is a dropship carrier (drop-off at hub)`);
   } else {
     console.warn("[Skydropx] Could not extract shipment ID — skipping pickup scheduling");
   }

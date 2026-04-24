@@ -26,7 +26,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const testPickup = req.nextUrl.searchParams.get("test_pickup") === "1";
   const log: Record<string, unknown> = {};
 
   try {
