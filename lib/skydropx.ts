@@ -198,12 +198,47 @@ export async function createSkydropxShipment(
     throw new Error("Skydropx: no approved rates returned");
   }
 
-  // ── 3. Select the cheapest available rate ────────────────────────────────
-  const cheapest = availableRates.sort(
-    (a, b) => parseFloat(a.total) - parseFloat(b.total)
+
+  // ── 3. Select cheapest pickup-capable carrier ────────────────────────────
+  // Carriers confirmed to return 404 on POST /api/v1/pickups (no API pickup):
+  const NO_PICKUP_CARRIERS = new Set([
+    "imile",         // confirmed 404 on pickup endpoint
+    "ampm",          // drop-at-hub model, no pickup API
+    "ivoy",          // last-mile only, no pickup
+    "mercadoenvios", // marketplace only
+  ]);
+
+  const pickupRates = availableRates.filter(
+    (r) => !NO_PICKUP_CARRIERS.has(r.provider_name.toLowerCase()),
+  );
+
+  const ratesPool = pickupRates.length > 0 ? pickupRates : availableRates;
+
+  if (pickupRates.length === 0) {
+    console.warn(
+      "[Skydropx] No pickup-capable carrier found — falling back to cheapest overall.",
+      "All rates:", availableRates.map((r) => `${r.provider_name}=$${r.total}`).join(", "),
+    );
+  } else {
+    const excluded = availableRates
+      .filter((r) => NO_PICKUP_CARRIERS.has(r.provider_name.toLowerCase()))
+      .map((r) => `${r.provider_name}=$${r.total}`)
+      .join(", ");
+    if (excluded) console.log(`[Skydropx] Excluded no-pickup carriers: ${excluded}`);
+  }
+
+  const cheapest = ratesPool.sort(
+    (a, b) => parseFloat(a.total) - parseFloat(b.total),
   )[0];
 
-  console.log(`[Skydropx] Selected rate: ${cheapest.provider_name} / ${cheapest.provider_service_name} — $${cheapest.total} (${cheapest.days} days)`);
+  const pickupOk = pickupRates.length > 0;
+  console.log(
+    `[Skydropx] Selected rate: ${cheapest.provider_name} / ${cheapest.provider_service_name}` +
+    ` — $${cheapest.total} (${cheapest.days} days)` +
+    (pickupOk ? "" : " [FALLBACK — no pickup carrier available]"),
+  );
+
+
 
   // ── 4. Create shipment ────────────────────────────────────────────────────
   const originS = getOriginShipmentAddress();
