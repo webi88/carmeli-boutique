@@ -5,16 +5,21 @@
 //  3. On approval:
 //     a. Deducts stock from Google Sheets
 //     b. Logs sale to "Ventas" sheet
-//     c. Creates Skydropx shipment for pickup + delivery
-//     d. Triggers transactional email webhook
+//     c. Returns 200 to the user immediately
+//     d. In background (waitUntil): creates Skydropx shipment + pickup
+//        then sends transactional email with tracking number
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
 import MercadoPagoConfig, { Payment } from "mercadopago";
+import { waitUntil } from "@vercel/functions";
 import type { CartItem } from "@/lib/types";
 import type { ShippingAddress } from "@/store/checkoutStore";
 import { deductStock, logSale } from "@/lib/googleSheets";
 import { createSkydropxShipment } from "@/lib/skydropx";
+
+// Extend function timeout to 60 s on Vercel Pro (background task needs this)
+export const maxDuration = 60;
 
 let _client: MercadoPagoConfig | null = null;
 let _payment: Payment | null = null;
@@ -171,50 +176,61 @@ export async function POST(req: NextRequest) {
         });
       } catch (e) { console.error("Sale log failed:", e); }
 
-      // 3. Create Skydropx shipment via pro API (OAuth2)
-      let trackingNumber: string | undefined;
-      let labelUrl: string | undefined;
-      let carrier: string | undefined;
-      if (process.env.SKYDROPX_API_KEY) {
-        try {
-          const shipment = await createSkydropxShipment(
-            {
-              ...address,
-              numExterior: address.numExterior ?? "",
-              numInterior: address.numInterior ?? "",
-            },
-            `CARMELI-${orderId}`,
-          );
-          trackingNumber = shipment?.trackingNumber ?? undefined;
-          labelUrl       = shipment?.labelUrl       ?? undefined;
-          carrier        = shipment?.carrier        ?? undefined;
-          console.log("[process-payment] Skydropx shipment:", trackingNumber, carrier);
-        } catch (e) { console.error("[process-payment] Skydropx failed:", e); }
-      }
+      // 3. Return success to the user IMMEDIATELY — Skydropx + email run in background
+      //    waitUntil keeps the serverless function alive after the response is sent.
+      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://carmeli.mx";
 
-      // 4. Transactional email
-      try {
-        const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://carmeli.mx";
-        await fetch(`${baseUrl}/api/webhooks/payment-success`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            paymentId: result.id,
-            status:    result.status,
-            items, address, total, vipCode,
-            orderId,
-            trackingNumber, labelUrl, carrier,
-          }),
-        });
-      } catch (e) { console.error("Email trigger failed:", e); }
+      waitUntil(
+        (async () => {
+          // ── 3a. Create Skydropx shipment (quotation → shipment → pickup) ────
+          let trackingNumber: string | null = null;
+          let labelUrl:       string | null = null;
+          let carrier:        string | null = null;
+
+          if (process.env.SKYDROPX_API_KEY) {
+            try {
+              const shipment = await createSkydropxShipment(
+                {
+                  ...address,
+                  numExterior: address.numExterior ?? "",
+                  numInterior: address.numInterior ?? "",
+                },
+                orderId,   // ← fixed: was incorrectly prepending CARMELI- again
+              );
+              trackingNumber = shipment?.trackingNumber ?? null;
+              labelUrl       = shipment?.labelUrl       ?? null;
+              carrier        = shipment?.carrier        ?? null;
+              console.log("[process-payment] Skydropx done — tracking:", trackingNumber, "carrier:", carrier, "pickup:", shipment?.pickupNumber);
+            } catch (e) {
+              console.error("[process-payment] Skydropx failed:", e);
+            }
+          }
+
+          // ── 3b. Send transactional emails (with tracking number if available) ──
+          try {
+            await fetch(`${baseUrl}/api/webhooks/payment-success`, {
+              method:  "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                paymentId: result.id,
+                status:    result.status,
+                items, address, total, vipCode,
+                orderId,
+                trackingNumber, labelUrl, carrier,
+              }),
+            });
+            console.log("[process-payment] Email webhook triggered — trackingNumber:", trackingNumber);
+          } catch (e) {
+            console.error("[process-payment] Email trigger failed:", e);
+          }
+        })()
+      );
 
       return NextResponse.json({
-        status:         result.status,
-        paymentId:      result.id,
-        statusDetail:   result.status_detail,
+        status:       result.status,
+        paymentId:    result.id,
+        statusDetail: result.status_detail,
         orderId,
-        trackingNumber,
-        labelUrl,
       });
     }
 
