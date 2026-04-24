@@ -200,12 +200,15 @@ export async function createSkydropxShipment(
 
 
   // ── 3. Select cheapest pickup-capable carrier ────────────────────────────
-  // Carriers confirmed to return 404 on POST /api/v1/pickups (no API pickup):
+  // Carriers confirmed to return 404 on POST /api/v1/pickups (no API pickup).
+  // These are last-mile / hub-dropoff carriers that don't offer home pickup:
   const NO_PICKUP_CARRIERS = new Set([
-    "imile",         // confirmed 404 on pickup endpoint
-    "ampm",          // drop-at-hub model, no pickup API
-    "ivoy",          // last-mile only, no pickup
-    "mercadoenvios", // marketplace only
+    "imile",              // confirmed 404 on pickup endpoint
+    "ampm",               // drop-at-hub model, no pickup API
+    "ivoy",               // last-mile only, no pickup
+    "mercadoenvios",      // marketplace only
+    "ninetynineminutes",  // 99 Minutos — last-mile, no pickup API
+    "99minutos",          // alternate slug just in case
   ]);
 
   const pickupRates = availableRates.filter(
