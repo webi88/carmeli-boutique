@@ -65,8 +65,15 @@ export async function GET(req: NextRequest) {
     // exact error/success response from Skydropx for the latest shipment.
     if (testPickup) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const shipments = (shipListData as any)?.data ?? [];
-      const latestId: string | null = shipments[0]?.id ?? null;
+      const shipments: any[] = (shipListData as any)?.data ?? [];
+
+      // Find the most recent non-cancelled shipment (list is oldest→newest)
+      const candidate = [...shipments].reverse().find(
+        (s: any) => s?.attributes?.workflow_status !== "cancelled"
+      ) ?? shipments[shipments.length - 1] ?? null;
+
+      const latestId: string | null = candidate?.id ?? null;
+      const latestCarrier: string = candidate?.attributes?.carrier_name ?? "unknown";
 
       if (!latestId) {
         log.step4_test_pickup = { error: "No shipment found to test with" };
@@ -107,6 +114,7 @@ export async function GET(req: NextRequest) {
 
         log.step4_test_pickup = {
           shipment_id_used: latestId,
+          carrier_used:     latestCarrier,
           scheduled_date:   scheduledDate,
           request_body:     pickupBody,
           response_status:  pickupRes.status,
