@@ -176,39 +176,40 @@ export async function POST(req: NextRequest) {
         });
       } catch (e) { console.error("Sale log failed:", e); }
 
-      // 3. Return success to the user IMMEDIATELY — Skydropx + email run in background
-      //    waitUntil keeps the serverless function alive after the response is sent.
+      // 3. Create Skydropx shipment SYNCHRONOUSLY (before response)
+      //    On Vercel Hobby, waitUntil has only ~5-10s which is NOT enough for
+      //    the full Skydropx flow (token + quotation + polling + shipment + pickup).
+      //    By doing it before the response, we ensure the pickup gets scheduled.
       const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://carmeli.mx";
 
+      let trackingNumber: string | null = null;
+      let labelUrl:       string | null = null;
+      let carrier:        string | null = null;
+      let skydropxError:  string | null = null;
+
+      if (process.env.SKYDROPX_API_KEY) {
+        try {
+          const shipment = await createSkydropxShipment(
+            {
+              ...address,
+              numExterior: address.numExterior ?? "",
+              numInterior: address.numInterior ?? "",
+            },
+            orderId,
+          );
+          trackingNumber = shipment?.trackingNumber ?? null;
+          labelUrl       = shipment?.labelUrl       ?? null;
+          carrier        = shipment?.carrier        ?? null;
+          console.log("[process-payment] Skydropx done — tracking:", trackingNumber, "carrier:", carrier, "pickup:", shipment?.pickupNumber);
+        } catch (e) {
+          skydropxError = e instanceof Error ? e.message : String(e);
+          console.error("[process-payment] Skydropx failed:", skydropxError);
+        }
+      }
+
+      // 4. Send email in background (waitUntil) — this is fast enough for Hobby
       waitUntil(
         (async () => {
-          // ── 3a. Create Skydropx shipment (quotation → shipment → pickup) ────
-          let trackingNumber: string | null = null;
-          let labelUrl:       string | null = null;
-          let carrier:        string | null = null;
-          let skydropxError:  string | null = null;
-
-          if (process.env.SKYDROPX_API_KEY) {
-            try {
-              const shipment = await createSkydropxShipment(
-                {
-                  ...address,
-                  numExterior: address.numExterior ?? "",
-                  numInterior: address.numInterior ?? "",
-                },
-                orderId,
-              );
-              trackingNumber = shipment?.trackingNumber ?? null;
-              labelUrl       = shipment?.labelUrl       ?? null;
-              carrier        = shipment?.carrier        ?? null;
-              console.log("[process-payment] Skydropx done — tracking:", trackingNumber, "carrier:", carrier, "pickup:", shipment?.pickupNumber);
-            } catch (e) {
-              skydropxError = e instanceof Error ? e.message : String(e);
-              console.error("[process-payment] Skydropx failed:", skydropxError);
-            }
-          }
-
-          // ── 3b. Send transactional emails (with tracking number if available) ──
           try {
             await fetch(`${baseUrl}/api/webhooks/payment-success`, {
               method:  "POST",
@@ -219,7 +220,7 @@ export async function POST(req: NextRequest) {
                 items, address, total, vipCode,
                 orderId,
                 trackingNumber, labelUrl, carrier,
-                skydropxError,  // ← pass error to email template for admin visibility
+                skydropxError,
               }),
             });
             console.log("[process-payment] Email webhook triggered — trackingNumber:", trackingNumber, "error:", skydropxError);
@@ -228,7 +229,6 @@ export async function POST(req: NextRequest) {
           }
         })()
       );
-
 
       return NextResponse.json({
         status:       result.status,
