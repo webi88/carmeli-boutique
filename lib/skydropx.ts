@@ -106,6 +106,7 @@ interface SkydropxShipmentResult {
   rawShipment:    unknown;
   pickupNumber:   string | null;  // Num. de recolección programada
   pickupDate:     string | null;  // Fecha YYYY-MM-DD de la recolección
+  pickupError:    string | null;  // Error if pickup scheduling failed
 }
 
 /**
