@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     };
 
     // ── 2. Most recent shipments ────────────────────────────────────────────
-    const shipListRes  = await fetch(`${BASE}/api/v1/shipments?per_page=3`, { headers });
+    const shipListRes  = await fetch(`${BASE}/api/v1/shipments?per_page=15`, { headers });
     const shipListData = await shipListRes.json();
     log.step2_shipments_list = { status: shipListRes.status, raw: shipListData };
 
