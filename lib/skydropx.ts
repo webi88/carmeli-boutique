@@ -410,38 +410,23 @@ async function schedulePickup(
   headers: Record<string, string>,
   shipmentId: string,
 ): Promise<{ pickupNumber: string | null; pickupDate: string | null }> {
-  const originS        = getOriginShipmentAddress();
   const scheduledDate  = nextBusinessDay();
   const timeFrom       = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00";
   const timeTo         = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
 
-  // ── Build pickup body using the correct Pro API format ──────────────────
+  // ── Build pickup body using the CORRECT Pro API format ─────────────────
+  // Official docs: POST /api/v1/pickups
+  //   - reference_shipment_id (string, NOT "shipments" array)
+  //   - packages (integer)
+  //   - total_weight (decimal string)
+  //   - scheduled_from (datetime string "YYYY-MM-DD HH:MM:SS")
+  //   - scheduled_to   (datetime string "YYYY-MM-DD HH:MM:SS")
   const pickupBody = {
-    pickup: {
-      // Array of shipment IDs (Pro API format — NOT shipment_id singular)
-      shipments:      [shipmentId],
-      // Date fields: include both names to cover API version differences
-      date:           scheduledDate,
-      scheduled_date: scheduledDate,
-      time_from:      timeFrom,
-      time_to:        timeTo,
-      address_from: {
-        name:         originS.name,
-        company:      originS.company,
-        street1:      originS.street1,
-        street2:      originS.street2 || undefined,
-        phone:        originS.phone,
-        email:        originS.email,
-        reference:    originS.reference || undefined,
-        // Use Pro API field names (postal_code / area_level* / country_code)
-        // NOT zip / city / state / country which caused silent failures
-        postal_code:  process.env.SKYDROPX_PICKUP_ZIP     ?? "52764",
-        area_level1:  process.env.SKYDROPX_PICKUP_STATE   ?? "México",
-        area_level2:  process.env.SKYDROPX_PICKUP_CITY    ?? "Huixquilucan",
-        area_level3:  process.env.SKYDROPX_PICKUP_COLONIA ?? "Jesús del Monte",
-        country_code: "MX",
-      },
-    },
+    reference_shipment_id: shipmentId,
+    packages:              1,
+    total_weight:          "1.0",
+    scheduled_from:        `${scheduledDate} ${timeFrom}:00`,
+    scheduled_to:          `${scheduledDate} ${timeTo}:00`,
   };
 
   console.log("[Skydropx] Scheduling pickup:", JSON.stringify(pickupBody, null, 2));

@@ -60,48 +60,35 @@ export async function GET(req: NextRequest) {
     log.step3_pickups_list = { status: pickupListRes.status, raw: pickupListData };
 
     // ── 4. Test pickup creation (always runs) ──────────────────────────────
-    // Attempts POST /api/v1/pickups for the most recent non-cancelled shipment
-    // and returns the full raw response so we can diagnose any failures.
+    // Uses correct Pro API format: reference_shipment_id, packages,
+    // total_weight, scheduled_from, scheduled_to
     {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const shipments: any[] = (shipListData as any)?.data ?? [];
 
-      // Find the most recent non-cancelled shipment (list is oldest→newest)
+      // Prefer non-cancelled, but fall back to most recent regardless
       const candidate = [...shipments].reverse().find(
         (s: any) => s?.attributes?.workflow_status !== "cancelled"
       ) ?? shipments[shipments.length - 1] ?? null;
 
       const latestId: string | null = candidate?.id ?? null;
       const latestCarrier: string = candidate?.attributes?.carrier_name ?? "unknown";
+      const latestStatus: string = candidate?.attributes?.workflow_status ?? "unknown";
 
       if (!latestId) {
         log.step4_test_pickup = { error: "No shipment found to test with" };
       } else {
         const scheduledDate = nextBusinessDay();
+        const timeFrom = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00";
+        const timeTo   = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
+
+        // Pro API format (per official docs)
         const pickupBody = {
-          pickup: {
-            shipments:      [latestId],
-            date:           scheduledDate,
-            scheduled_date: scheduledDate,
-            time_from:      process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00",
-            time_to:        process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00",
-            address_from: {
-              name:         process.env.SKYDROPX_PICKUP_NAME    ?? "Carmeli Boutique",
-              company:      "Carmeli Boutique",
-              street1:      `${process.env.SKYDROPX_PICKUP_STREET ?? "Avenida Deportivo"} #${process.env.SKYDROPX_PICKUP_NUMBER ?? "1"}`,
-              street2:      process.env.SKYDROPX_PICKUP_APARTMENT
-                              ? `Int. ${process.env.SKYDROPX_PICKUP_APARTMENT}`
-                              : undefined,
-              phone:        process.env.SKYDROPX_PICKUP_PHONE   ?? "5521068191",
-              email:        "hola@carmeli.mx",
-              reference:    process.env.SKYDROPX_PICKUP_COLONIA ?? "Jesús del Monte",
-              postal_code:  process.env.SKYDROPX_PICKUP_ZIP     ?? "52764",
-              area_level1:  process.env.SKYDROPX_PICKUP_STATE   ?? "México",
-              area_level2:  process.env.SKYDROPX_PICKUP_CITY    ?? "Huixquilucan",
-              area_level3:  process.env.SKYDROPX_PICKUP_COLONIA ?? "Jesús del Monte",
-              country_code: "MX",
-            },
-          },
+          reference_shipment_id: latestId,
+          packages:              1,
+          total_weight:          "1.0",
+          scheduled_from:        `${scheduledDate} ${timeFrom}:00`,
+          scheduled_to:          `${scheduledDate} ${timeTo}:00`,
         };
 
         const pickupRes = await fetch(`${BASE}/api/v1/pickups`, {
@@ -112,13 +99,14 @@ export async function GET(req: NextRequest) {
         const pickupRaw = await pickupRes.json();
 
         log.step4_test_pickup = {
-          shipment_id_used: latestId,
-          carrier_used:     latestCarrier,
-          scheduled_date:   scheduledDate,
-          request_body:     pickupBody,
-          response_status:  pickupRes.status,
-          response_ok:      pickupRes.ok,
-          response_raw:     pickupRaw,   // ← full response, no truncation
+          shipment_id_used:  latestId,
+          carrier_used:      latestCarrier,
+          shipment_status:   latestStatus,
+          scheduled_date:    scheduledDate,
+          request_body:      pickupBody,
+          response_status:   pickupRes.status,
+          response_ok:       pickupRes.ok,
+          response_raw:      pickupRaw,
         };
       }
     }
