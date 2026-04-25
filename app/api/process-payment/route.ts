@@ -200,7 +200,11 @@ export async function POST(req: NextRequest) {
           trackingNumber = shipment?.trackingNumber ?? null;
           labelUrl       = shipment?.labelUrl       ?? null;
           carrier        = shipment?.carrier        ?? null;
-          console.log("[process-payment] Skydropx done — tracking:", trackingNumber, "carrier:", carrier, "pickup:", shipment?.pickupNumber);
+          // Surface pickup-specific error even if the overall shipment succeeded
+          if (shipment?.pickupError) {
+            skydropxError = `Pickup failed: ${shipment.pickupError}`;
+          }
+          console.log("[process-payment] Skydropx done — tracking:", trackingNumber, "carrier:", carrier, "pickup:", shipment?.pickupNumber, "pickupError:", shipment?.pickupError);
         } catch (e) {
           skydropxError = e instanceof Error ? e.message : String(e);
           console.error("[process-payment] Skydropx failed:", skydropxError);

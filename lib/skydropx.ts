@@ -331,15 +331,18 @@ export async function createSkydropxShipment(
     pickupNumber: null,
     pickupDate:   null,
   };
+  let pickupError: string | null = null;
 
   if (shipmentId) {
     try {
       pickupResult = await schedulePickup(headers, shipmentId);
       console.log("[Skydropx] Pickup scheduled:", pickupResult.pickupNumber, pickupResult.pickupDate);
     } catch (err) {
-      console.error("[Skydropx] Pickup scheduling failed (non-fatal):", err);
+      pickupError = err instanceof Error ? err.message : String(err);
+      console.error("[Skydropx] Pickup scheduling failed (non-fatal):", pickupError);
     }
   } else {
+    pickupError = "Could not extract shipment ID";
     console.warn("[Skydropx] Could not extract shipment ID — skipping pickup scheduling");
   }
 
@@ -361,7 +364,7 @@ export async function createSkydropxShipment(
     }
   }
 
-  console.log(`[Skydropx] Final — shipmentId:${shipmentId} tracking:${trackingNumber} label:${labelUrl} pickup:${pickupResult.pickupNumber}`);
+  console.log(`[Skydropx] Final — shipmentId:${shipmentId} tracking:${trackingNumber} label:${labelUrl} pickup:${pickupResult.pickupNumber} pickupError:${pickupError}`);
 
   return {
     trackingNumber,
@@ -372,6 +375,7 @@ export async function createSkydropxShipment(
     rawShipment:  shipData,
     pickupNumber: pickupResult.pickupNumber,
     pickupDate:   pickupResult.pickupDate,
+    pickupError,
   };
 }
 

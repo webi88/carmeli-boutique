@@ -66,10 +66,9 @@ export async function GET(req: NextRequest) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const shipments: any[] = (shipListData as any)?.data ?? [];
 
-      // Prefer non-cancelled, but fall back to most recent regardless
-      const candidate = [...shipments].reverse().find(
-        (s: any) => s?.attributes?.workflow_status !== "cancelled"
-      ) ?? shipments[shipments.length - 1] ?? null;
+      // Always use the MOST RECENT shipment (last in array) to test pickup
+      // with the actual carrier from the latest purchase
+      const candidate = shipments[shipments.length - 1] ?? null;
 
       const latestId: string | null = candidate?.id ?? null;
       const latestCarrier: string = candidate?.attributes?.carrier_name ?? "unknown";
