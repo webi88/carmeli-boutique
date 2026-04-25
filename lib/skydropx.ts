@@ -449,10 +449,9 @@ async function schedulePickup(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = raw as any;
   const pickupNumber: string | null =
-    p?.data?.attributes?.confirmation_number
-    ?? p?.confirmation_number
+    p?.data?.attributes?.request_number   // ← Pro API returns this (e.g. "MUGA3093")
+    ?? p?.data?.attributes?.confirmation_number
     ?? p?.data?.id
-    ?? p?.id
     ?? null;
 
   return { pickupNumber, pickupDate: scheduledDate };
