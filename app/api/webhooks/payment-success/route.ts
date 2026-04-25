@@ -192,8 +192,9 @@ function buildAdminEmail(params: {
   trackingNumber?: string | null;
   labelUrl?: string | null;
   carrier?: string | null;
+  skydropxError?: string | null;
 }): string {
-  const { address, items, total, paymentId, vipCode, status, orderId, trackingNumber, labelUrl, carrier } = params;
+  const { address, items, total, paymentId, vipCode, status, orderId, trackingNumber, labelUrl, carrier, skydropxError } = params;
 
   const shipBlock = trackingNumber
     ? `<div style="background:#F0F7F0;padding:16px 20px;margin-top:20px;border-left:3px solid #27ae60;">
@@ -207,6 +208,7 @@ function buildAdminEmail(params: {
     </div>`
     : `<p style="font-size:12px;color:#A89F95;margin:20px 0 0;">
       ⚠️ Guía Skydropx no generada automáticamente — verificar manualmente.
+      ${skydropxError ? `<br/><span style="color:#e74c3c;font-size:11px;">Error: ${skydropxError}</span>` : ""}
     </p>`;
 
   const content = `
@@ -264,10 +266,11 @@ export async function POST(req: NextRequest) {
       trackingNumber?: string | null;
       labelUrl?:       string | null;
       carrier?:        string | null;
+      skydropxError?:  string | null;
     };
 
     const { paymentId, status, items, address, total, vipCode, orderId,
-            trackingNumber, labelUrl, carrier } = body;
+            trackingNumber, labelUrl, carrier, skydropxError } = body;
 
     if (!address?.email || !items?.length) {
       return NextResponse.json({ error: "Missing data" }, { status: 400 });
@@ -285,7 +288,7 @@ export async function POST(req: NextRequest) {
         from: FROM_EMAIL,
         to: ADMIN_EMAILS,
         subject: `🛍️ Nuevo pedido · ${address.fullName} · ${fmt(total)} · ${orderId ?? `#${paymentId}`}`,
-        html: buildAdminEmail({ address, items, total, paymentId, vipCode, status, orderId, trackingNumber, labelUrl, carrier }),
+        html: buildAdminEmail({ address, items, total, paymentId, vipCode, status, orderId, trackingNumber, labelUrl, carrier, skydropxError }),
       }),
     ]);
 

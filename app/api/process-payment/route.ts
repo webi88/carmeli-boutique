@@ -186,6 +186,7 @@ export async function POST(req: NextRequest) {
           let trackingNumber: string | null = null;
           let labelUrl:       string | null = null;
           let carrier:        string | null = null;
+          let skydropxError:  string | null = null;
 
           if (process.env.SKYDROPX_API_KEY) {
             try {
@@ -195,14 +196,15 @@ export async function POST(req: NextRequest) {
                   numExterior: address.numExterior ?? "",
                   numInterior: address.numInterior ?? "",
                 },
-                orderId,   // ← fixed: was incorrectly prepending CARMELI- again
+                orderId,
               );
               trackingNumber = shipment?.trackingNumber ?? null;
               labelUrl       = shipment?.labelUrl       ?? null;
               carrier        = shipment?.carrier        ?? null;
               console.log("[process-payment] Skydropx done — tracking:", trackingNumber, "carrier:", carrier, "pickup:", shipment?.pickupNumber);
             } catch (e) {
-              console.error("[process-payment] Skydropx failed:", e);
+              skydropxError = e instanceof Error ? e.message : String(e);
+              console.error("[process-payment] Skydropx failed:", skydropxError);
             }
           }
 
@@ -217,14 +219,16 @@ export async function POST(req: NextRequest) {
                 items, address, total, vipCode,
                 orderId,
                 trackingNumber, labelUrl, carrier,
+                skydropxError,  // ← pass error to email template for admin visibility
               }),
             });
-            console.log("[process-payment] Email webhook triggered — trackingNumber:", trackingNumber);
+            console.log("[process-payment] Email webhook triggered — trackingNumber:", trackingNumber, "error:", skydropxError);
           } catch (e) {
             console.error("[process-payment] Email trigger failed:", e);
           }
         })()
       );
+
 
       return NextResponse.json({
         status:       result.status,

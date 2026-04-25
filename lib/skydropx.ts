@@ -174,11 +174,11 @@ export async function createSkydropxShipment(
 
   console.log(`[Skydropx] Quotation created: id=${quotData.id}, is_completed=${quotData.is_completed}`);
 
-  // ── 2. Poll for rates until is_completed = true (max ~10s) ────────────────
+  // ── 2. Poll for rates until is_completed = true (max ~6s) ─────────────────
   let quotResult = quotData;
   if (!quotResult.is_completed) {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      await new Promise((r) => setTimeout(r, 2000));
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await new Promise((r) => setTimeout(r, 1500));
       const pollRes = await fetch(`${BASE}/api/v1/quotations/${quotResult.id}`, { headers });
       quotResult = await pollRes.json() as typeof quotData;
       console.log(`[Skydropx] Poll attempt ${attempt + 1}: is_completed=${quotResult.is_completed}, rates=${quotResult.rates?.length ?? 0}`);
@@ -343,11 +343,11 @@ export async function createSkydropxShipment(
     console.warn("[Skydropx] Could not extract shipment ID — skipping pickup scheduling");
   }
 
-  // ── 6. Poll for label URL if not yet ready (max 4 × 4 s = 16 s) ─────────
+  // ── 6. Poll for label URL if not yet ready (max 3 × 3 s = 9 s) ──────────
   // master_tracking_number is available immediately; label may take a few seconds.
   if (shipmentId && !labelUrl) {
-    for (let attempt = 0; attempt < 4; attempt++) {
-      await new Promise((r) => setTimeout(r, 4000));
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await new Promise((r) => setTimeout(r, 3000));
       const pollRes = await fetch(`${BASE}/api/v1/shipments/${shipmentId}`, { headers });
       if (pollRes.ok) {
         const polled = extract(await pollRes.json());
