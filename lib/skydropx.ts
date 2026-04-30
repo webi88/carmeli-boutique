@@ -210,6 +210,7 @@ export async function createSkydropxShipment(
     "mercadoenvios",      // marketplace only
     "ninetynineminutes",  // 99 Minutos — last-mile, no pickup API
     "99minutos",          // alternate slug just in case
+    "estafeta",           // confirmed 422: "Por favor solicita la recolección vía soporte"
   ]);
 
   const pickupRates = availableRates.filter(
