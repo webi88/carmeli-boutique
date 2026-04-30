@@ -201,16 +201,19 @@ export async function createSkydropxShipment(
 
 
   // ── 3. Select cheapest pickup-capable carrier ────────────────────────────
-  // Carriers confirmed to return 404 on POST /api/v1/pickups (no API pickup).
-  // These are last-mile / hub-dropoff carriers that don't offer home pickup:
+  // Carriers confirmed (via GET /api/v1/pickups/coverage) as NOT supporting
+  // pickup-via-API for this Skydropx account. Verified 2026-04-30.
   const NO_PICKUP_CARRIERS = new Set([
-    "imile",              // confirmed 404 on pickup endpoint
-    "ampm",               // drop-at-hub model, no pickup API
+    "imile",              // coverage: "No matching carrier found: IMILE"
     "ivoy",               // last-mile only, no pickup
     "mercadoenvios",      // marketplace only
-    "ninetynineminutes",  // 99 Minutos — last-mile, no pickup API
-    "99minutos",          // alternate slug just in case
-    "estafeta",           // confirmed 422: "Por favor solicita la recolección vía soporte"
+    "ninetynineminutes",  // coverage: "No matching carrier found: NINETYNINEMINUTES"
+    "99minutos",          // alternate slug
+    "estafeta",           // coverage OK but POST returns 422 "solicita via soporte"
+                          //   → account-specific block; contact Skydropx to enable
+    // Confirmed carriers that DO support pickup-API (do not add here):
+    //   ampm   → coverage returns AMPM / PLATAFORMAS (window 09:00–19:00)
+    //   fedex  → coverage returns FEDEX / STANDARD_OVERNIGHT (08:30–18:00)
   ]);
 
   const pickupRates = availableRates.filter(
@@ -404,11 +407,60 @@ function nextBusinessDay(): string {
 }
 
 /**
- * Schedules a pickup via POST /api/v1/pickups.
+ * Queries GET /api/v1/pickups/coverage to obtain the first valid pickup
+ * date + time window for the carrier linked to this shipment.
  *
- * The Pro API expects `shipments` as an array of shipment ID strings,
- * NOT `shipment_id` (which was the old/incorrect format that caused
- * silent failures — the pickup was simply never created).
+ * Returns null if the carrier does not support pickup-via-API for this
+ * account (response: `success: false` / "No matching carrier found").
+ */
+async function getPickupCoverage(
+  headers: Record<string, string>,
+  shipmentId: string,
+): Promise<{ date: string; startHour: string; endHour: string } | null> {
+  try {
+    const res = await fetch(
+      `${BASE}/api/v1/pickups/coverage?shipment_id=${shipmentId}`,
+      { headers },
+    );
+    const body = await res.json() as {
+      success?: boolean;
+      pickupDates?: Array<{ date: string; startHour: string; endHour: string }>;
+      message?: string;
+    };
+
+    if (!res.ok || body.success === false) {
+      console.warn(
+        `[Skydropx] Pickup coverage not available (${res.status}):`,
+        body.message ?? JSON.stringify(body),
+      );
+      return null;
+    }
+
+    const first = body.pickupDates?.[0];
+    if (!first?.date || !first?.startHour || !first?.endHour) {
+      console.warn("[Skydropx] Pickup coverage returned empty dates:", JSON.stringify(body));
+      return null;
+    }
+
+    console.log(
+      `[Skydropx] Pickup coverage → ${first.date} ${first.startHour}-${first.endHour}`,
+    );
+    return first;
+  } catch (e) {
+    console.warn("[Skydropx] Pickup coverage request failed:", e);
+    return null;
+  }
+}
+
+/**
+ * Schedules a pickup via POST /api/v1/pickups/.
+ *
+ * Flow:
+ *   1. GET /api/v1/pickups/coverage?shipment_id=... → obtain a carrier-
+ *      valid date + time window. If the carrier does not support pickup
+ *      via API, throw early (non-fatal to caller).
+ *   2. POST /api/v1/pickups/ with the window from coverage (falls back to
+ *      env-configured default window if coverage returns only a date).
  *
  * Non-fatal: caller should catch errors.
  */
@@ -416,17 +468,31 @@ async function schedulePickup(
   headers: Record<string, string>,
   shipmentId: string,
 ): Promise<{ pickupNumber: string | null; pickupDate: string | null }> {
-  const scheduledDate  = nextBusinessDay();
-  const timeFrom       = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00";
-  const timeTo         = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
+  // ── Step 1. Ask the carrier which date/window it accepts ──────────────
+  const coverage = await getPickupCoverage(headers, shipmentId);
 
-  // ── Build pickup body using the CORRECT Pro API format ─────────────────
-  // Official docs: POST /api/v1/pickups
-  //   - reference_shipment_id (string, NOT "shipments" array)
-  //   - packages (integer)
-  //   - total_weight (decimal string)
-  //   - scheduled_from (datetime string "YYYY-MM-DD HH:MM:SS")
-  //   - scheduled_to   (datetime string "YYYY-MM-DD HH:MM:SS")
+  let scheduledDate: string;
+  let timeFrom:      string;
+  let timeTo:        string;
+
+  if (coverage) {
+    scheduledDate = coverage.date;
+    // coverage may return "HH:MM" or "HH:MM:SS" — normalize to HH:MM
+    timeFrom      = coverage.startHour.slice(0, 5);
+    timeTo        = coverage.endHour.slice(0, 5);
+  } else {
+    // Fallback: carrier didn't return coverage — use env defaults.
+    // This also catches any new carrier not yet in NO_PICKUP_CARRIERS.
+    scheduledDate = nextBusinessDay();
+    timeFrom      = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "09:00";
+    timeTo        = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
+    console.warn(
+      "[Skydropx] No coverage data — using fallback window",
+      `${scheduledDate} ${timeFrom}-${timeTo}`,
+    );
+  }
+
+  // ── Step 2. POST the pickup with the carrier-valid window ────────────
   const pickupBody = {
     reference_shipment_id: shipmentId,
     packages:              1,
@@ -437,7 +503,7 @@ async function schedulePickup(
 
   console.log("[Skydropx] Scheduling pickup:", JSON.stringify(pickupBody, null, 2));
 
-  const res = await fetch(`${BASE}/api/v1/pickups`, {
+  const res = await fetch(`${BASE}/api/v1/pickups/`, {
     method:  "POST",
     headers,
     body:    JSON.stringify(pickupBody),
@@ -454,6 +520,18 @@ async function schedulePickup(
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const p = raw as any;
+
+  // Some carriers accept the POST but return status: "failed" with error_reason.
+  // Treat that as an error so the caller surfaces it instead of silently saving
+  // a "scheduled" pickup that was actually rejected by the carrier.
+  const status: string | undefined       = p?.data?.attributes?.status;
+  const errorReason: string | undefined  = p?.data?.attributes?.error_reason;
+  if (status && status !== "scheduled" && status !== "collected") {
+    throw new Error(
+      `Skydropx pickup not scheduled (status=${status}): ${errorReason ?? "unknown"}`,
+    );
+  }
+
   const pickupNumber: string | null =
     p?.data?.attributes?.request_number   // ← Pro API returns this (e.g. "MUGA3093")
     ?? p?.data?.attributes?.confirmation_number
