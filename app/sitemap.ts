@@ -23,12 +23,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  // Collection pages
+  // Collection filters on /tienda
   const collectionSlugs = [
-    "primavera-verano", "otono-invierno", "esenciales", "outlet", "recomendados",
+    "Primavera / Verano", "Otoño / Invierno", "Esenciales", "Outlet", "Recomendados",
   ];
   const collectionPages: MetadataRoute.Sitemap = collectionSlugs.map((slug) => ({
-    url: `${BASE_URL}/colecciones/${slug}`,
+    url: `${BASE_URL}/tienda?coleccion=${encodeURIComponent(slug)}`,
     lastModified: new Date(),
     changeFrequency: "weekly",
     priority: 0.7,

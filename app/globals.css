@@ -77,6 +77,19 @@ button, input, textarea, select {
 .font-serif { font-family: var(--font-serif); }
 .font-sans  { font-family: var(--font-sans); }
 
+/* ── Promo banner: focal point por campaña ──
+   Las posiciones llegan como custom properties inline desde PromoBanner
+   (--promo-pos-mobile / --promo-pos-desktop). */
+.carmeli-promo-image {
+  object-position: var(--promo-pos-mobile, 50% 50%);
+}
+
+@media (min-width: 768px) {
+  .carmeli-promo-image {
+    object-position: var(--promo-pos-desktop, 50% 50%);
+  }
+}
+
 /* ══════════════════════════════════════════════════
    MercadoPago Payment Brick — Brand overrides
    ══════════════════════════════════════════════════ */

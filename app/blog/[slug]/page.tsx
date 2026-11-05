@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BLOG_ARTICLES, getArticleBySlug } from "@/lib/blog";
@@ -43,10 +44,13 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
     <main style={{ background: "#FAF8F5", minHeight: "100vh", paddingTop: "80px" }}>
       {/* Hero image */}
       <div style={{ height: "clamp(240px, 40vw, 440px)", overflow: "hidden", position: "relative" }}>
-        <img
+        <Image
           src={article.coverImage}
           alt={article.title}
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          fill
+          priority
+          sizes="100vw"
+          style={{ objectFit: "cover", display: "block" }}
         />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.55))" }} />
       </div>
@@ -137,7 +141,15 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
               {relatedArticles.map((rel) => (
                 <Link key={rel.slug} href={`/blog/${rel.slug}`} style={{ textDecoration: "none", color: "inherit" }}>
                   <div style={{ border: "1px solid #EDE8E2", overflow: "hidden", background: "#FAF8F5" }}>
-                    <img src={rel.coverImage} alt={rel.title} style={{ width: "100%", height: "160px", objectFit: "cover", display: "block" }} />
+                    <div style={{ position: "relative", height: "160px" }}>
+                      <Image
+                        src={rel.coverImage}
+                        alt={rel.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        style={{ objectFit: "cover", display: "block" }}
+                      />
+                    </div>
                     <div style={{ padding: "20px" }}>
                       <p style={{ margin: "0 0 8px", fontSize: "10px", letterSpacing: "0.2em", textTransform: "uppercase", color: "#A89F95", fontFamily: "sans-serif" }}>{rel.category}</p>
                       <h3 style={{ margin: 0, fontFamily: "Georgia, serif", fontSize: "16px", fontWeight: 400, color: "#1C1917", lineHeight: 1.4 }}>{rel.title}</h3>

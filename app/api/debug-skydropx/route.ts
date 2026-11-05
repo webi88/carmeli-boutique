@@ -1,32 +1,58 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  GET /api/debug-skydropx?secret=carmeli_debug
-//  Read-only diagnostic: lists the most recent Skydropx shipments and pickups.
+//  GET /api/debug-skydropx
+//  Diagnóstico SOLO LECTURA de Skydropx: token, últimos envíos y recolecciones.
 //
-//  Add &test_pickup=1 to also attempt POST /api/v1/pickups with the most
-//  recent shipment ID — returns the full raw response so we can see errors.
+//  Ya NO crea pickups (ni en GET ni en parámetros): un GET nunca debe tener
+//  efectos secundarios. Para programar una recolección se usa el flujo real de
+//  process-payment / createSkydropxShipment.
+//
+//  Auth: header `x-debug-secret` (o ?secret=) igual a DEBUG_SKYDROPX_SECRET.
+//  En producción, si el secreto no está configurado o no coincide → 404.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 
 const BASE = "https://api-pro.skydropx.com";
 
 export const maxDuration = 60;
 
-// Next business day in YYYY-MM-DD
-function nextBusinessDay(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
+function secretsMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+function authorize(req: NextRequest): NextResponse | null {
+  const expected = process.env.DEBUG_SKYDROPX_SECRET?.trim();
+  const provided =
+    req.headers.get("x-debug-secret") ??
+    req.nextUrl.searchParams.get("secret") ??
+    "";
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (!expected || !provided || !secretsMatch(provided, expected)) {
+    return isProduction
+      ? new NextResponse(null, { status: 404 })
+      : NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  return null;
 }
 
 export async function GET(req: NextRequest) {
-  const secret = req.nextUrl.searchParams.get("secret");
-  if (secret !== "carmeli_debug") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const unauthorized = authorize(req);
+  if (unauthorized) return unauthorized;
+
+  if (!process.env.SKYDROPX_API_KEY || !process.env.SKYDROPX_API_SECRET) {
+    return NextResponse.json(
+      { error: "Skydropx credentials not configured" },
+      { status: 503 },
+    );
   }
 
-  const log: Record<string, unknown> = {};
+  const log: Record<string, unknown> = { readOnly: true };
 
   try {
     // ── 1. OAuth token ──────────────────────────────────────────────────────
@@ -39,161 +65,50 @@ export async function GET(req: NextRequest) {
         client_secret: process.env.SKYDROPX_API_SECRET,
       }),
     });
-    const tokenData = await tokenRes.json();
     log.step1_token = { status: tokenRes.status, ok: tokenRes.ok };
-    if (!tokenRes.ok) return NextResponse.json({ error: "Token failed", log, tokenData });
-
-    const token = (tokenData as { access_token: string }).access_token;
-    const headers = {
-      "Content-Type":  "application/json",
-      "Authorization": `Bearer ${token}`,
-    };
-
-    // ── 2. Most recent shipments ────────────────────────────────────────────
-    const shipListRes  = await fetch(`${BASE}/api/v1/shipments?per_page=15`, { headers });
-    const shipListData = await shipListRes.json();
-    log.step2_shipments_list = { status: shipListRes.status, raw: shipListData };
-
-    // ── 3. Most recent pickups ──────────────────────────────────────────────
-    const pickupListRes  = await fetch(`${BASE}/api/v1/pickups?per_page=3`, { headers });
-    const pickupListData = await pickupListRes.json();
-    log.step3_pickups_list = { status: pickupListRes.status, raw: pickupListData };
-
-    // ── 4. Test pickup creation (always runs) ──────────────────────────────
-    // Uses correct Pro API format: reference_shipment_id, packages,
-    // total_weight, scheduled_from, scheduled_to
-    {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const shipments: any[] = (shipListData as any)?.data ?? [];
-
-      // Always use the MOST RECENT shipment (last in array) to test pickup
-      // with the actual carrier from the latest purchase
-      const candidate = shipments[shipments.length - 1] ?? null;
-
-      const latestId: string | null = candidate?.id ?? null;
-      const latestCarrier: string = candidate?.attributes?.carrier_name ?? "unknown";
-      const latestStatus: string = candidate?.attributes?.workflow_status ?? "unknown";
-
-      if (!latestId) {
-        log.step4_test_pickup = { error: "No shipment found to test with" };
-      } else {
-        const scheduledDate = nextBusinessDay();
-        const timeFrom = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00";
-        const timeTo   = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
-
-        // Pro API format (per official docs)
-        const pickupBody = {
-          reference_shipment_id: latestId,
-          packages:              1,
-          total_weight:          "1.0",
-          scheduled_from:        `${scheduledDate} ${timeFrom}:00`,
-          scheduled_to:          `${scheduledDate} ${timeTo}:00`,
-        };
-
-        const pickupRes = await fetch(`${BASE}/api/v1/pickups`, {
-          method:  "POST",
-          headers,
-          body:    JSON.stringify(pickupBody),
-        });
-        const pickupRaw = await pickupRes.json();
-
-        log.step4_test_pickup = {
-          shipment_id_used:  latestId,
-          carrier_used:      latestCarrier,
-          shipment_status:   latestStatus,
-          scheduled_date:    scheduledDate,
-          request_body:      pickupBody,
-          response_status:   pickupRes.status,
-          response_ok:       pickupRes.ok,
-          response_raw:      pickupRaw,
-        };
-      }
+    if (!tokenRes.ok) {
+      return NextResponse.json({ error: "Token failed", log }, { status: 502 });
     }
 
-    // ── 5. Probe pickup capability for ONE shipment per carrier ────────────
-    //   For each distinct carrier_name in recent shipments, pick the most
-    //   recent shipment of that carrier and:
-    //     (a) GET /api/v1/pickups/coverage?shipment_id=... → does carrier
-    //         support pickup scheduling?
-    //     (b) POST /api/v1/pickups → does the account have pickup-by-API
-    //         enabled for this carrier?
-    //   This tells us unambiguously whether the problem is:
-    //     - carrier-specific (some work, some don't), or
-    //     - account-wide (all return "via soporte" → need to call Skydropx)
-    {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const shipments: any[] = (shipListData as any)?.data ?? [];
-      const byCarrier = new Map<string, any>();
-      for (const s of shipments) {
-        const c = (s?.attributes?.carrier_name ?? "unknown").toLowerCase();
-        // keep the most recent one per carrier (list is chronological asc)
-        byCarrier.set(c, s);
-      }
+    const tokenData = await tokenRes.json() as { access_token: string };
+    const headers = {
+      "Content-Type":  "application/json",
+      "Authorization": `Bearer ${tokenData.access_token}`,
+    };
 
-      const scheduledDate = nextBusinessDay();
-      const timeFrom = process.env.SKYDROPX_PICKUP_TIME_FROM ?? "08:00";
-      const timeTo   = process.env.SKYDROPX_PICKUP_TIME_TO   ?? "18:00";
+    // ── 2. Most recent shipments (read-only) ────────────────────────────────
+    const shipListRes  = await fetch(`${BASE}/api/v1/shipments?per_page=15`, { headers });
+    const shipListData: unknown = await shipListRes.json();
+    log.step2_shipments = { status: shipListRes.status, ok: shipListRes.ok, raw: shipListData };
 
-      const perCarrier: Record<string, unknown> = {};
+    // ── 3. Most recent pickups (read-only) ──────────────────────────────────
+    const pickupListRes  = await fetch(`${BASE}/api/v1/pickups?per_page=3`, { headers });
+    const pickupListData: unknown = await pickupListRes.json();
+    log.step3_pickups = { status: pickupListRes.status, ok: pickupListRes.ok, raw: pickupListData };
 
-      for (const [carrier, ship] of byCarrier.entries()) {
-        const shipId: string = ship?.id;
-        if (!shipId) continue;
+    // ── 4. Coverage probe for the latest shipment (GET, read-only) ──────────
+    const shipments =
+      shipListData && typeof shipListData === "object" && "data" in shipListData
+        ? (shipListData as { data?: unknown }).data
+        : undefined;
 
-        // (a) Coverage probe
-        let coverage: unknown;
-        try {
-          const covRes = await fetch(
-            `${BASE}/api/v1/pickups/coverage?shipment_id=${shipId}`,
-            { headers },
-          );
-          coverage = {
-            status: covRes.status,
-            ok:     covRes.ok,
-            body:   await covRes.json(),
-          };
-        } catch (e) {
-          coverage = { error: String(e) };
-        }
-
-        // (b) POST /pickups probe (attempt real scheduling)
-        let postProbe: unknown;
-        try {
-          const body = {
-            reference_shipment_id: shipId,
-            packages:              1,
-            total_weight:          "1.0",
-            scheduled_from:        `${scheduledDate} ${timeFrom}:00`,
-            scheduled_to:          `${scheduledDate} ${timeTo}:00`,
-          };
-          const postRes = await fetch(`${BASE}/api/v1/pickups`, {
-            method:  "POST",
-            headers,
-            body:    JSON.stringify(body),
-          });
-          postProbe = {
-            status: postRes.status,
-            ok:     postRes.ok,
-            body:   await postRes.json(),
-          };
-        } catch (e) {
-          postProbe = { error: String(e) };
-        }
-
-        perCarrier[carrier] = {
-          shipment_id:     shipId,
-          shipment_source: ship?.attributes?.source,
-          shipment_status: ship?.attributes?.workflow_status,
-          coverage,
-          post_pickup:     postProbe,
+    if (Array.isArray(shipments) && shipments.length > 0) {
+      const latest = shipments[shipments.length - 1] as { id?: string };
+      if (latest?.id) {
+        const coverageRes = await fetch(
+          `${BASE}/api/v1/pickups/coverage?shipment_id=${encodeURIComponent(latest.id)}`,
+          { headers },
+        );
+        log.step4_coverage = {
+          shipment_id: latest.id,
+          status: coverageRes.status,
+          ok: coverageRes.ok,
+          body: await coverageRes.json().catch(() => null),
         };
       }
-
-      log.step5_per_carrier_probe = perCarrier;
     }
 
     return NextResponse.json({ ok: true, log }, { status: 200 });
-
   } catch (err) {
     return NextResponse.json({ error: String(err), log }, { status: 500 });
   }

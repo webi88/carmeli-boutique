@@ -48,6 +48,183 @@ const SHOW_INITIALLY = 3;
 
 interface TiendaClientProps { products: Product[]; }
 
+interface SidebarContentProps {
+  inlineSearch: string;
+  onSearchChange: (value: string) => void;
+  activeCategory: string;
+  activeCollection: string;
+  activeSize: string;
+  activeColor: string;
+  availableCategories: string[];
+  availableCollections: string[];
+  availableSizes: string[];
+  availableColors: { label: string; hex: string }[];
+  visibleCats: string[];
+  visibleCols: string[];
+  showAllCats: boolean;
+  showAllCols: boolean;
+  hasFilters: boolean;
+  onToggleCats: () => void;
+  onToggleCols: () => void;
+  onFilter: (key: string, value: string) => void;
+  onClearAll: () => void;
+  onClose?: () => void;
+}
+
+// Componente estable fuera del render: evita que el sidebar se remonte en cada
+// render de TiendaClient (perdía foco/estado del input de búsqueda).
+function SidebarContent({
+  inlineSearch,
+  onSearchChange,
+  activeCategory,
+  activeCollection,
+  activeSize,
+  activeColor,
+  availableCategories,
+  availableCollections,
+  availableSizes,
+  availableColors,
+  visibleCats,
+  visibleCols,
+  showAllCats,
+  showAllCols,
+  hasFilters,
+  onToggleCats,
+  onToggleCols,
+  onFilter,
+  onClearAll,
+  onClose,
+}: SidebarContentProps) {
+  return (
+    <div className="space-y-6">
+      {/* Buscar */}
+      <div>
+        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-2">Buscar</p>
+        <div className="flex items-center gap-2 border border-[var(--color-stone-200)] rounded-lg px-3 py-2">
+          <Search size={13} className="text-[var(--color-stone-400)] shrink-0" />
+          <input
+            type="search"
+            value={inlineSearch}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Nombre, categoría..."
+            className="flex-1 text-xs font-sans text-[var(--color-charcoal)] bg-transparent focus:outline-none placeholder:text-[var(--color-stone-400)]"
+          />
+        </div>
+      </div>
+
+      {/* Categorías — 3 visible + "Ver más" */}
+      <div>
+        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Categorías</p>
+        <ul className="space-y-1.5">
+          <li>
+            <button
+              onClick={() => { onFilter("categoria", ""); onClose?.(); }}
+              className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors ${!activeCategory ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
+            >Todos</button>
+          </li>
+          {visibleCats.map((cat) => (
+            <li key={cat}>
+              <button
+                onClick={() => { onFilter("categoria", activeCategory === cat ? "" : cat); onClose?.(); }}
+                className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors flex items-center gap-2 ${activeCategory === cat ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
+              >
+                {activeCategory === cat && <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" />}
+                {cat}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {availableCategories.length > SHOW_INITIALLY && (
+          <button
+            onClick={onToggleCats}
+            className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
+          >
+            <ChevronDown size={13} className={`transition-transform ${showAllCats ? "rotate-180" : ""}`} />
+            {showAllCats ? "Ver menos" : `Ver ${availableCategories.length - SHOW_INITIALLY} más`}
+          </button>
+        )}
+      </div>
+
+      {/* Tallas — solo las que tienen productos */}
+      <div>
+        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Talla</p>
+        <div className="flex flex-wrap gap-2">
+          {availableSizes.map((s) => (
+            <button
+              key={s}
+              onClick={() => { onFilter("talla", activeSize === s ? "" : s); onClose?.(); }}
+              className={`cursor-pointer w-10 h-10 rounded-md border font-sans text-[12px] tracking-wide transition-all ${activeSize === s ? "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] text-[var(--color-cream)]" : "border-[var(--color-stone-200)] text-[var(--color-stone-600)] hover:border-[var(--color-charcoal)]"}`}
+            >{s}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* Colores — solo los que tienen productos */}
+      <div>
+        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Color</p>
+        <div className="flex flex-wrap gap-2.5">
+          {availableColors.map(({ label, hex }) => (
+            <button
+              key={label}
+              title={label}
+              onClick={() => { onFilter("color", activeColor === label ? "" : label); onClose?.(); }}
+              className="cursor-pointer relative group"
+              aria-label={label}
+            >
+              <span
+                className={`flex w-7 h-7 rounded-full border-2 transition-all ${activeColor === label ? "border-[var(--color-gold)] scale-110 shadow-md" : "border-transparent hover:border-[var(--color-stone-300)]"}`}
+                style={{ backgroundColor: hex, boxShadow: hex === "#f5f5f0" || hex === "#f0ead6" || hex === "#e8dcc8" ? "inset 0 0 0 1px #e0e0e0" : undefined }}
+              />
+              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-0.5 bg-[var(--color-charcoal)] text-white text-[9px] font-sans rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                {label}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Colección — 3 visible + "Ver más" */}
+      <div>
+        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Colección</p>
+        <ul className="space-y-1.5">
+          <li>
+            <button
+              onClick={() => { onFilter("coleccion", ""); onClose?.(); }}
+              className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors ${!activeCollection ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
+            >Todas</button>
+          </li>
+          {visibleCols.map((col) => (
+            <li key={col}>
+              <button
+                onClick={() => { onFilter("coleccion", activeCollection === col ? "" : col); onClose?.(); }}
+                className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors flex items-center gap-2 ${activeCollection === col ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
+              >
+                {activeCollection === col && <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" />}
+                {col}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {availableCollections.length > SHOW_INITIALLY && (
+          <button
+            onClick={onToggleCols}
+            className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
+          >
+            <ChevronDown size={13} className={`transition-transform ${showAllCols ? "rotate-180" : ""}`} />
+            {showAllCols ? "Ver menos" : `Ver ${availableCollections.length - SHOW_INITIALLY} más`}
+          </button>
+        )}
+      </div>
+
+      {hasFilters && (
+        <button onClick={onClearAll} className="cursor-pointer text-[11px] font-sans text-[var(--color-stone-400)] underline underline-offset-2 hover:text-[var(--color-charcoal)] transition-colors">
+          Limpiar filtros
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function TiendaClient({ products }: TiendaClientProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -113,134 +290,28 @@ export default function TiendaClient({ products }: TiendaClientProps) {
   const visibleCats = showAllCats ? availableCategories : availableCategories.slice(0, SHOW_INITIALLY);
   const visibleCols = showAllCols ? availableCollections : availableCollections.slice(0, SHOW_INITIALLY);
 
-  const SidebarContent = ({ onClose }: { onClose?: () => void }) => (
-    <div className="space-y-6">
-      {/* Buscar */}
-      <div>
-        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-2">Buscar</p>
-        <div className="flex items-center gap-2 border border-[var(--color-stone-200)] rounded-lg px-3 py-2">
-          <Search size={13} className="text-[var(--color-stone-400)] shrink-0" />
-          <input
-            type="search"
-            value={inlineSearch}
-            onChange={(e) => setInlineSearch(e.target.value)}
-            placeholder="Nombre, categoría..."
-            className="flex-1 text-xs font-sans text-[var(--color-charcoal)] bg-transparent focus:outline-none placeholder:text-[var(--color-stone-400)]"
-          />
-        </div>
-      </div>
-
-      {/* Categorías — 3 visible + "Ver más" */}
-      <div>
-        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Categorías</p>
-        <ul className="space-y-1.5">
-          <li>
-            <button
-              onClick={() => { setFilter("categoria", ""); onClose?.(); }}
-              className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors ${!activeCategory ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
-            >Todos</button>
-          </li>
-          {visibleCats.map((cat) => (
-            <li key={cat}>
-              <button
-                onClick={() => { setFilter("categoria", activeCategory === cat ? "" : cat); onClose?.(); }}
-                className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors flex items-center gap-2 ${activeCategory === cat ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
-              >
-                {activeCategory === cat && <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" />}
-                {cat}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {availableCategories.length > SHOW_INITIALLY && (
-          <button
-            onClick={() => setShowAllCats((v) => !v)}
-            className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
-          >
-            <ChevronDown size={13} className={`transition-transform ${showAllCats ? "rotate-180" : ""}`} />
-            {showAllCats ? "Ver menos" : `Ver ${availableCategories.length - SHOW_INITIALLY} más`}
-          </button>
-        )}
-      </div>
-
-      {/* Tallas — solo las que tienen productos */}
-      <div>
-        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Talla</p>
-        <div className="flex flex-wrap gap-2">
-          {availableSizes.map((s) => (
-            <button
-              key={s}
-              onClick={() => { setFilter("talla", activeSize === s ? "" : s); onClose?.(); }}
-              className={`cursor-pointer w-10 h-10 rounded-md border font-sans text-[12px] tracking-wide transition-all ${activeSize === s ? "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] text-[var(--color-cream)]" : "border-[var(--color-stone-200)] text-[var(--color-stone-600)] hover:border-[var(--color-charcoal)]"}`}
-            >{s}</button>
-          ))}
-        </div>
-      </div>
-
-      {/* Colores — solo los que tienen productos */}
-      <div>
-        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Color</p>
-        <div className="flex flex-wrap gap-2.5">
-          {availableColors.map(({ label, hex }) => (
-            <button
-              key={label}
-              title={label}
-              onClick={() => { setFilter("color", activeColor === label ? "" : label); onClose?.(); }}
-              className="cursor-pointer relative group"
-              aria-label={label}
-            >
-              <span
-                className={`flex w-7 h-7 rounded-full border-2 transition-all ${activeColor === label ? "border-[var(--color-gold)] scale-110 shadow-md" : "border-transparent hover:border-[var(--color-stone-300)]"}`}
-                style={{ backgroundColor: hex, boxShadow: hex === "#f5f5f0" || hex === "#f0ead6" || hex === "#e8dcc8" ? "inset 0 0 0 1px #e0e0e0" : undefined }}
-              />
-              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-0.5 bg-[var(--color-charcoal)] text-white text-[9px] font-sans rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                {label}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Colección — 3 visible + "Ver más" */}
-      <div>
-        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Colección</p>
-        <ul className="space-y-1.5">
-          <li>
-            <button
-              onClick={() => { setFilter("coleccion", ""); onClose?.(); }}
-              className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors ${!activeCollection ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
-            >Todas</button>
-          </li>
-          {visibleCols.map((col) => (
-            <li key={col}>
-              <button
-                onClick={() => { setFilter("coleccion", activeCollection === col ? "" : col); onClose?.(); }}
-                className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors flex items-center gap-2 ${activeCollection === col ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
-              >
-                {activeCollection === col && <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" />}
-                {col}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {availableCollections.length > SHOW_INITIALLY && (
-          <button
-            onClick={() => setShowAllCols((v) => !v)}
-            className="cursor-pointer mt-2 flex items-center gap-1 text-[11px] font-sans text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)] transition-colors"
-          >
-            <ChevronDown size={13} className={`transition-transform ${showAllCols ? "rotate-180" : ""}`} />
-            {showAllCols ? "Ver menos" : `Ver ${availableCollections.length - SHOW_INITIALLY} más`}
-          </button>
-        )}
-      </div>
-
-      {hasFilters && (
-        <button onClick={clearAll} className="cursor-pointer text-[11px] font-sans text-[var(--color-stone-400)] underline underline-offset-2 hover:text-[var(--color-charcoal)] transition-colors">
-          Limpiar filtros
-        </button>
-      )}
-    </div>
-  );
+  // Props estables para el sidebar, compartidas entre desktop y móvil.
+  const sidebarProps = {
+    inlineSearch,
+    onSearchChange: setInlineSearch,
+    activeCategory,
+    activeCollection,
+    activeSize,
+    activeColor,
+    availableCategories,
+    availableCollections,
+    availableSizes,
+    availableColors,
+    visibleCats,
+    visibleCols,
+    showAllCats,
+    showAllCols,
+    hasFilters,
+    onToggleCats: () => setShowAllCats((v) => !v),
+    onToggleCols: () => setShowAllCols((v) => !v),
+    onFilter: setFilter,
+    onClearAll: clearAll,
+  };
 
   return (
     <div className="min-h-screen pt-20">
@@ -273,7 +344,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
           {activeCollection && <button onClick={() => setFilter("coleccion", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">{activeCollection}<X size={10} /></button>}
           {activeSize && <button onClick={() => setFilter("talla", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">Talla {activeSize}<X size={10} /></button>}
           {activeColor && <button onClick={() => setFilter("color", "")} className="flex items-center gap-2 px-3 py-1.5 border border-[var(--color-stone-200)] text-[10px] font-sans tracking-[0.1em] uppercase text-[var(--color-stone-600)]"><span className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS.find(c => c.label === activeColor)?.hex ?? "#ccc" }} />{activeColor}<X size={10} /></button>}
-          {(searchQuery || inlineSearch) && <button onClick={clearAll} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-stone-100)] text-[var(--color-charcoal)] text-[10px] font-sans tracking-[0.1em] uppercase">"{searchQuery || inlineSearch}"<X size={10} /></button>}
+          {(searchQuery || inlineSearch) && <button onClick={clearAll} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-stone-100)] text-[var(--color-charcoal)] text-[10px] font-sans tracking-[0.1em] uppercase">&ldquo;{searchQuery || inlineSearch}&rdquo;<X size={10} /></button>}
           <button onClick={clearAll} className="cursor-pointer px-3 py-1.5 text-[10px] font-sans text-[var(--color-stone-400)] underline underline-offset-2">Limpiar todo</button>
         </div>
       )}
@@ -281,7 +352,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
       <div className="max-w-7xl mx-auto px-5 lg:px-10 pb-20 flex gap-8 lg:gap-10">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block w-56 shrink-0 pt-8">
-          <div className="sticky top-24"><SidebarContent /></div>
+          <div className="sticky top-24"><SidebarContent {...sidebarProps} /></div>
         </aside>
 
         {/* Product Grid */}
@@ -324,7 +395,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
                 <p className="font-serif text-lg text-[var(--color-charcoal)]">Filtros</p>
                 <button onClick={() => setSidebarOpen(false)}><X size={18} className="text-[var(--color-stone-400)]" /></button>
               </div>
-              <SidebarContent onClose={() => setSidebarOpen(false)} />
+              <SidebarContent {...sidebarProps} onClose={() => setSidebarOpen(false)} />
             </motion.div>
           </>
         )}

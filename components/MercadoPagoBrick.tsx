@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { MP_PUBLIC_KEY } from "@/lib/mercadopagoPublicKey";
 import type { CartItem } from "@/lib/types";
 
 interface MercadoPagoBrickProps {
@@ -34,24 +35,38 @@ type MPModule = {
 };
 
 export default function MercadoPagoBrick({ items, amount, onSuccess, onError }: MercadoPagoBrickProps) {
-  const publicKey = process.env.NEXT_PUBLIC_MP_PUBLIC_KEY as string;
   const [mpModule, setMpModule] = useState<MPModule | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!MP_PUBLIC_KEY) return;
+
     import("@mercadopago/sdk-react")
       .then((mod) => {
         // initMercadoPago must be called once, before any brick renders
-        mod.initMercadoPago(publicKey, { locale: "es-MX" });
+        mod.initMercadoPago(MP_PUBLIC_KEY, { locale: "es-MX" });
         setMpModule(mod as unknown as MPModule);
       })
       .catch((err: Error) => {
         console.error("[MercadoPagoBrick] SDK load failed:", err);
         onError?.(err);
       });
-  // Only run on mount — intentionally omit publicKey/onError from deps
+  // Only run on mount — intentionally omit onError from deps
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (!MP_PUBLIC_KEY) {
+    return (
+      <div className="border border-red-200 bg-red-50 p-6 text-center">
+        <p className="text-xs font-sans text-red-600 tracking-wide">
+          ⚠️ MercadoPago no está configurado. Define{" "}
+          <code>NEXT_PUBLIC_MP_PUBLIC_KEY</code> (o{" "}
+          <code>NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY</code>) con una Public Key válida
+          (APP_USR-… / TEST-…).
+        </p>
+      </div>
+    );
+  }
 
   // ── SDK loading ───────────────────────────────────────────────────────────
   if (!mpModule) {

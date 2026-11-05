@@ -4,16 +4,31 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
+import { getSpreadsheetId } from "@/lib/googleSheets";
 
-const SHEET_ID = process.env.GOOGLE_SHEET_ID ?? "1KJaCG0tsZQQakf2h09cJiswZqjQQTdex8UwkygJliIQ";
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL ?? "";
+const FROM_EMAIL =
+  process.env.RESEND_FROM_EMAIL?.trim() || "Carmeli <hola@carmeli.mx>";
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case "&": return "&amp;";
+      case "<": return "&lt;";
+      case ">": return "&gt;";
+      case '"': return "&quot;";
+      case "'": return "&#39;";
+      default:  return char;
+    }
+  });
+}
 
 // ── GET: fetch real reviews for a product ─────────────────────────────────────
 export async function GET(req: NextRequest) {
   const productId = req.nextUrl.searchParams.get("productId") ?? "";
 
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=Rese%C3%B1as`;
+    const url = `https://docs.google.com/spreadsheets/d/${getSpreadsheetId()}/gviz/tq?tqx=out:json&sheet=Rese%C3%B1as`;
     const res = await fetch(url, { next: { revalidate: 60 } });
     if (!res.ok) return NextResponse.json({ reviews: [] });
 
@@ -81,23 +96,22 @@ export async function POST(req: NextRequest) {
     }
 
     // ── 2. Email admin notification ────────────────────────────────────────────
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://carmeli.mx";
     try {
       const { Resend } = await import("resend");
       const resend = new Resend(process.env.RESEND_API_KEY!);
-      await resend.emails.send({
-        from: "Carmeli <hola@carmeli.mx>",
+      const { error } = await resend.emails.send({
+        from: FROM_EMAIL,
         to:   ["carmen@carmeli.mx", "carmeli6521@gmail.com"],
         subject: `⭐ Nueva reseña en ${productName ?? productId}`,
         html: `
           <div style="font-family:sans-serif;max-width:500px;margin:auto;border:1px solid #eee;padding:24px;">
             <h2 style="font-size:18px;margin:0 0 16px;">Nueva reseña publicada</h2>
-            <p><strong>Producto:</strong> ${productName ?? productId}</p>
-            <p><strong>Clienta:</strong> ${name.trim()}</p>
-            <p><strong>Calificación:</strong> ${"★".repeat(Math.round(rating))} (${rating}/5)</p>
-            ${orderId ? `<p><strong>Número de orden (ingresado):</strong> ${orderId}</p>` : ""}
+            <p><strong>Producto:</strong> ${escapeHtml(productName ?? productId)}</p>
+            <p><strong>Clienta:</strong> ${escapeHtml(name.trim())}</p>
+            <p><strong>Calificación:</strong> ${"★".repeat(Math.round(rating))} (${escapeHtml(rating)}/5)</p>
+            ${orderId ? `<p><strong>Número de orden (ingresado):</strong> ${escapeHtml(orderId)}</p>` : ""}
             <blockquote style="border-left:3px solid #c8a97e;margin:12px 0;padding:8px 16px;color:#444;">
-              ${text.trim()}
+              ${escapeHtml(text.trim())}
             </blockquote>
             <p style="font-size:12px;color:#999;margin-top:16px;">
               Si deseas eliminar esta reseña, pídelo al equipo de desarrollo.
@@ -105,6 +119,9 @@ export async function POST(req: NextRequest) {
           </div>
         `,
       });
+      if (error) {
+        console.error("[reviews] Email notification rejected:", error.message);
+      }
     } catch (e) {
       console.error("[reviews] Email notification failed:", e);
     }

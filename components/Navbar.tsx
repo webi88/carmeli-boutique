@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter, usePathname } from "next/navigation";
+import useMounted from "@/components/ui/useMounted";
 
 const CATEGORIES = [
   "Blusas","Sweaters","Sacos","Chamarras",
@@ -38,14 +39,15 @@ export default function Navbar() {
   const { itemCount, openCart } = useCartStore();
   const router = useRouter();
 
-  const [isMounted, setIsMounted] = useState(false);
   const [scrolled, setScrolled]   = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setIsMounted(true); }, []);
+  // `false` en SSR y primer render; `true` tras montar (evita mismatch con el
+  // carrito persistido y permite el badge sin setState dentro de un efecto).
+  const isMounted = useMounted();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);

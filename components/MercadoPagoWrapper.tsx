@@ -1,27 +1,48 @@
 'use client';
 
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
+import { MP_PUBLIC_KEY } from '@/lib/mercadopagoPublicKey';
 
 // Inicializar UNA sola vez, con locale correcto
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_MP_PUBLIC_KEY ?? '';
-if (PUBLIC_KEY) {
-  initMercadoPago(PUBLIC_KEY, { locale: 'es-MX' });
+if (MP_PUBLIC_KEY) {
+  initMercadoPago(MP_PUBLIC_KEY, { locale: 'es-MX' });
+}
+
+export interface MPFormData {
+  token?: string;
+  payment_method_id?: string;
+  installments?: number;
+  issuer_id?: string;
+  payer?: {
+    email?: string;
+    identification?: { type?: string; number?: string };
+  };
+}
+
+export interface MPInitialization {
+  amount: number;
+  payer?: {
+    email?: string;
+    /** Nombre completo; se separa en firstName/lastName al inicializar el Brick. */
+    name?: string;
+  };
 }
 
 interface MercadoPagoWrapperProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  initialization: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onSubmit: (data: any) => Promise<void>;
+  initialization: MPInitialization;
+  onSubmit: (data: { formData: MPFormData }) => Promise<void>;
 }
 
 export default function MercadoPagoWrapper({ initialization, onSubmit }: MercadoPagoWrapperProps) {
-  if (!PUBLIC_KEY) {
+  if (!MP_PUBLIC_KEY) {
     return (
       <div className="p-4 text-center border border-red-200 rounded-lg bg-red-50">
         <p className="text-sm text-red-600">
           ⚠️ MercadoPago no está configurado.<br />
-          <span className="text-xs">Agrega NEXT_PUBLIC_MP_PUBLIC_KEY en .env.local</span>
+          <span className="text-xs">
+            Define NEXT_PUBLIC_MP_PUBLIC_KEY (o NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY) con una
+            Public Key válida (APP_USR-… / TEST-…).
+          </span>
         </p>
       </div>
     );
@@ -79,13 +100,15 @@ export default function MercadoPagoWrapper({ initialization, onSubmit }: Mercado
             // Passing the name here makes the Brick auto-populate the field.
             ...(initialization.payer?.name
               ? {
-                  firstName: (initialization.payer.name as string).split(' ')[0] ?? '',
-                  lastName:  (initialization.payer.name as string).split(' ').slice(1).join(' ') || '.',
+                  firstName: initialization.payer.name.split(' ')[0] ?? '',
+                  lastName: initialization.payer.name.split(' ').slice(1).join(' ') || '.',
                 }
               : {}),
           },
         }}
-        onSubmit={onSubmit}
+        onSubmit={async (data) => {
+          await onSubmit({ formData: data.formData as unknown as MPFormData });
+        }}
         customization={{
           paymentMethods: {
             creditCard: 'all',

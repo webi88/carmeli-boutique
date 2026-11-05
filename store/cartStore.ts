@@ -6,20 +6,29 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem, Product, Size } from "@/lib/types";
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_FLAT } from "@/lib/shipping";
 
 const VIP_CODE = "PROBADOR";
 const VIP_DEPOSIT_AMOUNT = 300; // MXN
-const SHIPPING_FLAT = 150;       // MXN
-const FREE_SHIPPING_THRESHOLD = 3000; // MXN
 
 type DrawerView = "cart" | "checkout";
+/** "eligible" excluye piezas con descuento propio (campañas). */
+export type CouponScope = "all" | "eligible";
 
 interface CartState {
   // ── Data ──────────────────────────────────────────────────────────────────
   items: CartItem[];
   vipCode: string;
-  couponDiscount: number;   // % off (0-100)
+  /**
+   * Valor del cupón. La unidad depende de `couponType`:
+   * - "porcentaje": porcentaje (0–100)
+   * - "fijo": monto en MXN
+   * - "interno": se ignora (siempre 0)
+   */
+  couponDiscount: number;
   couponType: string;       // "porcentaje" | "fijo" | "interno" | ""
+  /** "eligible" excluye piezas con descuento propio (campañas). */
+  couponScope: CouponScope;
   isOpen: boolean;
   drawerView: DrawerView;
 
@@ -36,7 +45,15 @@ interface CartState {
   removeItem: (productId: string, size: Size) => void;
   updateQuantity: (productId: string, size: Size, quantity: number) => void;
   setVipCode: (code: string) => void;
-  setCouponDiscount: (pct: number, type: string) => void;
+  /**
+   * Guarda el cupón aplicado.
+   *
+   * La unidad de `value` depende de `type`:
+   * - "porcentaje": porcentaje (0–100)
+   * - "fijo": monto en MXN (se capa al subtotal elegible)
+   * - "interno": no genera descuento (flujo VENDIDO / venta física)
+   */
+  setCouponDiscount: (value: number, type: string, scope?: CouponScope) => void;
   clearCart: () => void;
   openCart: () => void;
   closeCart: () => void;
@@ -52,6 +69,7 @@ export const useCartStore = create<CartState>()(
       vipCode: "",
       couponDiscount: 0,
       couponType: "",
+      couponScope: "all",
       isOpen: false,
       drawerView: "cart",
 
@@ -68,9 +86,40 @@ export const useCartStore = create<CartState>()(
       },
 
       discountAmount: () => {
-        const pct = get().couponDiscount;
-        if (!pct) return 0;
-        return Math.round(get().subtotal() * pct / 100);
+        const state = get();
+        const value = state.couponDiscount;
+        if (!Number.isFinite(value) || value <= 0) return 0;
+        // VENDIDO (interno) no lleva descuento: solo identifica la venta.
+        if (state.couponType === "interno") return 0;
+
+        // Las campañas aplican solo a piezas sin descuento propio; los
+        // cupones legacy conservan la base completa ("all").
+        const base =
+          state.couponScope === "eligible"
+            ? state.items.reduce(
+                (sum, item) =>
+                  (item.product.discount ?? 0) > 0
+                    ? sum
+                    : sum + item.product.price * item.quantity,
+                0
+              )
+            : state.subtotal();
+
+        if (base <= 0) return 0;
+
+        // `fijo` = monto en MXN. Nunca puede superar la base elegible.
+        if (state.couponType === "fijo") {
+          return Math.min(base, Math.max(0, Math.round(value)));
+        }
+
+        // `porcentaje` = 15 significa 15 %.
+        if (state.couponType === "porcentaje") {
+          const pct = Math.min(100, Math.max(0, value));
+          return Math.min(base, Math.round((base * pct) / 100));
+        }
+
+        // Tipo desconocido: no aplicar descuento (fail closed).
+        return 0;
       },
 
       total: () => {
@@ -140,9 +189,22 @@ export const useCartStore = create<CartState>()(
       },
 
       setVipCode: (code) => set({ vipCode: code }),
-      setCouponDiscount: (pct, type) => set({ couponDiscount: pct, couponType: type }),
+      setCouponDiscount: (value, type, scope = "all") =>
+        set({
+          // `value` se interpreta según `type` (ver JSDoc de la interfaz).
+          couponDiscount: Number.isFinite(value) ? value : 0,
+          couponType: type,
+          couponScope: scope,
+        }),
 
-      clearCart: () => set({ items: [], vipCode: "", couponDiscount: 0, couponType: "" }),
+      clearCart: () =>
+        set({
+          items: [],
+          vipCode: "",
+          couponDiscount: 0,
+          couponType: "",
+          couponScope: "all",
+        }),
 
       openCart: () => set({ isOpen: true, drawerView: "cart" }),
       closeCart: () => set({ isOpen: false }),
@@ -156,12 +218,15 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: "carmeli-cart",
-      // Only persist items, vipCode and coupon — not UI state
+      // Only persist items, vipCode and coupon — not UI state.
+      // Carritos anteriores sin `couponScope` toman el default "all" al
+      // fusionarse con el estado inicial de Zustand.
       partialize: (state) => ({
         items: state.items,
         vipCode: state.vipCode,
         couponDiscount: state.couponDiscount,
         couponType: state.couponType,
+        couponScope: state.couponScope,
       }),
     }
   )

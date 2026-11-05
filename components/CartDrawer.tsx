@@ -8,6 +8,7 @@ import { X, Minus, Plus, Trash2, ShoppingBag, Tag, ArrowLeft, Mail, Phone, Credi
 import Image from "next/image";
 import { useCartStore } from "@/store/cartStore";
 import type { CartItem } from "@/lib/types";
+import type { MPFormData } from "@/components/MercadoPagoWrapper";
 import AddressAutocomplete from '@/components/AddressAutocomplete';
 
 // ── MercadoPagoWrapper loaded client-side only (prevents SSR hydration error) ───
@@ -28,7 +29,7 @@ export default function CartDrawer() {
   const {
     items, vipCode, isOpen, drawerView,
     subtotal, shipping, total, isVip,
-    couponDiscount, couponType, discountAmount,
+    couponDiscount, couponType, couponScope, discountAmount,
     removeItem, updateQuantity, setVipCode, setCouponDiscount,
     closeCart, setDrawerView, clearCart,
   } = useCartStore();
@@ -63,15 +64,29 @@ export default function CartDrawer() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),
       });
-      const data = await res.json() as { ok: boolean; type?: string; discount?: number; error?: string; code?: string };
+      const data = await res.json() as {
+        ok: boolean;
+        type?: string;
+        discount?: number;
+        scope?: "all" | "eligible";
+        error?: string;
+        code?: string;
+      };
       if (data.ok) {
-        setVipCode(code);
-        setCouponDiscount(data.discount ?? 0, data.type ?? "");
+        // Los cupones internos (p. ej. VENDIDO) ya no se usan en el carrito
+        // público: la venta física se registra en /admin/ventas.
         if (data.type === "interno") {
-          setCouponMsg("✓ Cupón VENDIDO activo — venta física");
-        } else {
-          setCouponMsg(`✓ Cupón aplicado — ${data.discount}% de descuento`);
+          setCouponStatus("error");
+          setCouponMsg("Ese cupón es de uso interno y no aplica para compras en línea.");
+          setCouponDiscount(0, "");
+          return;
         }
+        setVipCode(code);
+        setCouponDiscount(data.discount ?? 0, data.type ?? "", data.scope);
+        const scopeNote = data.scope === "eligible" ? " en piezas sin descuento" : "";
+        const discountLabel =
+          data.type === "fijo" ? fmt(data.discount ?? 0) : `${data.discount ?? 0}%`;
+        setCouponMsg(`✓ Cupón aplicado — ${discountLabel} de descuento${scopeNote}`);
         setCouponStatus("ok");
       } else {
         setCouponStatus("error");
@@ -96,36 +111,11 @@ export default function CartDrawer() {
   const subtotalVal = subtotal();
   const shippingVal = shipping();
   const discountVal = discountAmount ? discountAmount() : 0;
-  const isVendido   = vipCode === 'VENDIDO' && couponType === 'interno';
   const finalTotal  = vipActive ? 300 : total();
-
-  // ── VENDIDO: direct stock deduction, no payment/shipping ──────────────
-  const [vendidoLoading, setVendidoLoading] = useState(false);
-  const [vendidoSuccess, setVendidoSuccess] = useState(false);
-
-  const handleVendido = async () => {
-    setVendidoLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/vendido", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Error al registrar venta");
-      setVendidoSuccess(true);
-      clearCart();
-      setTimeout(() => {
-        setVendidoSuccess(false);
-        handleClose();
-      }, 2500);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error al registrar venta");
-    } finally {
-      setVendidoLoading(false);
-    }
-  };
+  // Fuente única del descuento: `discountAmount()`. Para cupones fijos el
+  // valor ya es MXN; para porcentaje se muestra la tasa aplicada.
+  const discountLabel =
+    couponType === "fijo" ? fmt(discountVal) : `${couponDiscount}%`;
 
   const validateForm = (): boolean => {
     if (!shippingData.name.trim()) { setFormError("Por favor ingresa tu nombre."); return false; }
@@ -256,7 +246,7 @@ export default function CartDrawer() {
                       {vipCode && couponDiscount >= 0 && couponStatus === "ok" ? (
                         <div className="flex items-center justify-between px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200">
                           <span className="text-[11px] font-sans text-emerald-700 font-medium">
-                            ✓ {vipCode}{couponDiscount > 0 ? ` — ${couponDiscount}% off` : " — venta física"}
+                            ✓ {vipCode}{discountVal > 0 ? ` — ${discountLabel} off` : ""}
                           </span>
                           <button onClick={handleRemoveCoupon}
                             className="ml-3 text-emerald-500 hover:text-red-500 transition-colors text-xs leading-none cursor-pointer"
@@ -290,7 +280,9 @@ export default function CartDrawer() {
                       </div>
                       {discountVal > 0 && (
                         <div className="flex justify-between text-xs font-sans text-emerald-600">
-                          <span>Descuento ({couponDiscount}%)</span>
+                          <span>
+                            Descuento ({discountLabel}{couponScope === "eligible" ? " en piezas sin descuento" : ""})
+                          </span>
                           <span>- {fmt(discountVal)}</span>
                         </div>
                       )}
@@ -312,41 +304,16 @@ export default function CartDrawer() {
                     </div>
 
 
-                    {/* VENDIDO: special physical sale confirm */}
-                    {isVendido ? (
-                      <>
-                        {vendidoSuccess ? (
-                          <div className="w-full py-3.5 rounded-xl bg-emerald-500 text-white text-center font-sans text-sm tracking-wide">
-                            ✅ Venta registrada — inventario descontado
-                          </div>
-                        ) : (
-                          <motion.button
-                            onClick={handleVendido}
-                            disabled={vendidoLoading}
-                            whileTap={{ scale: 0.98 }}
-                            className="cursor-pointer w-full py-3.5 rounded-xl bg-emerald-600 text-white font-sans text-xs tracking-[0.25em] uppercase hover:bg-emerald-700 transition-colors duration-300 disabled:opacity-60"
-                          >
-                            {vendidoLoading ? "Registrando..." : "✅ Confirmar Venta Física"}
-                          </motion.button>
-                        )}
-                        <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
-                          Solo descuenta inventario · Sin cobro
-                        </p>
-                      </>
-                    ) : (
-                      /* Normal checkout → go to payment */
-                      <>
-                        <motion.button
-                          onClick={() => setDrawerView("checkout")}
-                          whileTap={{ scale: 0.98 }}
-                          className="cursor-pointer w-full py-3.5 rounded-xl bg-[var(--color-charcoal)] text-[var(--color-cream)] font-sans text-xs tracking-[0.25em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
-                          Ir a pagar →
-                        </motion.button>
-                        <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
-                          Pago seguro con MercadoPago
-                        </p>
-                      </>
-                    )}
+                    {/* Normal checkout → go to payment */}
+                    <motion.button
+                      onClick={() => setDrawerView("checkout")}
+                      whileTap={{ scale: 0.98 }}
+                      className="cursor-pointer w-full py-3.5 rounded-xl bg-[var(--color-charcoal)] text-[var(--color-cream)] font-sans text-xs tracking-[0.25em] uppercase hover:bg-[var(--color-gold)] transition-colors duration-300">
+                      Ir a pagar →
+                    </motion.button>
+                    <p className="text-[10px] text-center font-sans text-[var(--color-stone-400)] tracking-wide">
+                      Pago seguro con MercadoPago
+                    </p>
                     {error && <p className="text-xs text-red-500 text-center">{error}</p>}
                   </div>
                 )}
@@ -401,7 +368,7 @@ export default function CartDrawer() {
                             name: shippingData.name,
                           },
                         }}
-                        onSubmit={async ({ formData }: any) => {
+                        onSubmit={async ({ formData }: { formData: MPFormData }) => {
                           if (paying) return;
                           setPaying(true);
                           setError(null);
@@ -446,8 +413,8 @@ export default function CartDrawer() {
                               // Rejected or unknown — show error, keep brick visible so user can retry
                               throw new Error(data.error ?? `Pago no aprobado (${status}). Intenta de nuevo.`);
                             }
-                          } catch (err: any) {
-                            setError(err.message ?? "Error inesperado");
+                          } catch (err: unknown) {
+                            setError(err instanceof Error ? err.message : "Error inesperado");
                             setPaying(false);
                           }
                         }}

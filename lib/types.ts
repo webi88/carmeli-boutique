@@ -5,6 +5,19 @@
 // Tallas disponibles — incluye LOV (Love Size) de las marcas del sheet
 export type Size = "XS" | "S" | "M" | "L" | "LOV" | "XL";
 
+/**
+ * Marca dueña del pedido. Carmeli y Zoa comparten hoja/Apps Script,
+ * así que cada escritura debe identificar a qué marca pertenece.
+ */
+export type Brand = "CARMELI" | "ZOA";
+
+/** Consentimiento capturado en checkout (Aviso de Privacidad + Términos). */
+export interface ConsentRecord {
+  privacy: boolean;
+  terms: boolean;
+  acceptedAt: string;
+}
+
 export interface ProductVariant {
   id: string;
   color: string;

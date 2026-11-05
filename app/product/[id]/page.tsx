@@ -83,9 +83,6 @@ export default async function ProductPage({
 
   if (!product) notFound();
 
-  const waMessage = encodeURIComponent(`Hola, me interesa el producto: *${product.name}*. ¿Puedes ayudarme?`);
-  const waHref = `https://wa.me/525521068191?text=${waMessage}`;
-
   return (
     // data-product-name is read by WhatsAppButton for smart context
     <div className="min-h-screen" data-product-name={product.name}>

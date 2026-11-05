@@ -6,14 +6,15 @@ import { motion } from "framer-motion";
 import { Payment, initMercadoPago } from "@mercadopago/sdk-react";
 import { useCheckoutStore } from "@/store/checkoutStore";
 import { useCartStore } from "@/store/cartStore";
+import { MP_PUBLIC_KEY } from "@/lib/mercadopagoPublicKey";
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_FLAT } from "@/lib/shipping";
 import type { ShippingAddress } from "@/store/checkoutStore";
 import type { CartItem } from "@/lib/types";
+import type { MPFormData } from "@/components/MercadoPagoWrapper";
 
 //
 // ── MercadoPago Bricks Initialization (runs once, client-only) ─────────────
 //
-const MP_PUBLIC_KEY = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY ?? "";
-
 if (MP_PUBLIC_KEY) {
   initMercadoPago(MP_PUBLIC_KEY, { locale: "es-MX" });
 }
@@ -28,7 +29,18 @@ const EMPTY_ADDRESS: ShippingAddress = {
 export default function CheckoutPage() {
   const router = useRouter();
   const { checkoutItems, vipCode, setAddress, clearCheckout } = useCheckoutStore();
-  const { items: cartItems, isVip, clearCart } = useCartStore();
+  const {
+    items: cartItems,
+    vipCode: cartVipCode,
+    subtotal: cartSubtotal,
+    shipping: cartShipping,
+    discountAmount: cartDiscountAmount,
+    total: cartTotal,
+    couponDiscount,
+    couponType,
+    couponScope,
+    clearCart,
+  } = useCartStore();
 
   const [address, setLocalAddress] = useState<ShippingAddress>(EMPTY_ADDRESS);
   const [addressValid, setAddressValid] = useState(false);
@@ -36,17 +48,37 @@ export default function CheckoutPage() {
 
   // ── Determine items to charge ─────────────────────────────────────────────
   // If checkoutItems has items → Quick Buy flow. Otherwise → Cart flow.
-  const items: CartItem[] = checkoutItems.length > 0 ? checkoutItems : cartItems;
+  const isQuickBuy = checkoutItems.length > 0;
+  const items: CartItem[] = isQuickBuy ? checkoutItems : cartItems;
 
   // ── Compute totals ────────────────────────────────────────────────────────
-  const subtotal = items.reduce((sum: number, ci: CartItem) => sum + ci.product.price * ci.quantity, 0);
-  const shipping = subtotal >= 3000 ? 0 : 150;
-  const vipActive = isVip() || vipCode === "PROBADOR";
-  const total = vipActive ? 300 : subtotal + shipping;
+  // En el flujo de carrito el store es la fuente autoritativa (incluye el
+  // alcance del cupón y el descuento por campaña). En Quick Buy no hay cupón.
+  const quickBuySubtotal = items.reduce(
+    (sum: number, ci: CartItem) => sum + ci.product.price * ci.quantity,
+    0,
+  );
+  const subtotalVal = isQuickBuy ? quickBuySubtotal : cartSubtotal();
+  const shippingVal = isQuickBuy
+    ? quickBuySubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT
+    : cartShipping();
+  const discountVal = isQuickBuy ? 0 : cartDiscountAmount();
+  // Fuente única del descuento: `discountAmount()`. `fijo` ya viene en MXN.
+  const discountLabel =
+    couponType === "fijo"
+      ? new Intl.NumberFormat("es-MX", {
+          style: "currency",
+          currency: "MXN",
+          minimumFractionDigits: 0,
+        }).format(discountVal)
+      : `${couponDiscount}%`;
+  const activeCode = isQuickBuy ? vipCode : cartVipCode;
+  const vipActive = activeCode.trim().toUpperCase() === "PROBADOR";
+  const totalVal = vipActive ? 300 : isQuickBuy ? quickBuySubtotal + shippingVal : cartTotal();
 
   const formattedTotal = new Intl.NumberFormat("es-MX", {
     style: "currency", currency: "MXN", minimumFractionDigits: 0,
-  }).format(total);
+  }).format(totalVal);
 
   // Redirect if nothing to checkout
   useEffect(() => {
@@ -66,15 +98,14 @@ export default function CheckoutPage() {
     setLocalAddress((prev) => ({ ...prev, [field]: value }));
 
   // ── MP Bricks Submit ──────────────────────────────────────────────────────
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handlePaymentSubmit = async (formData: any) => {
+  const handlePaymentSubmit = async ({ formData }: { formData: MPFormData }) => {
     setProcessingError(null);
     try {
       setAddress(address);
       const res = await fetch("/api/process-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ formData, items, address, total, vipCode }),
+        body: JSON.stringify({ formData, items, address, total: totalVal, vipCode: activeCode }),
       });
       const result = await res.json() as { status?: string; error?: string };
       if (!res.ok) throw new Error(result.error ?? "Error procesando pago");
@@ -161,14 +192,17 @@ export default function CheckoutPage() {
             ) : !MP_PUBLIC_KEY ? (
               <div className="border border-red-200 bg-red-50 p-6 text-center">
                 <p className="font-sans text-xs text-red-600 tracking-wide">
-                  ⚠️ Configuración pendiente: MercadoPago Public Key no está configurada.<br />
-                  Configura <code>NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY</code> en <code>.env.local</code>.
+                  ⚠️ Configuración pendiente: MercadoPago Public Key no está configurada
+                  o no es válida.<br />
+                  Define <code>NEXT_PUBLIC_MP_PUBLIC_KEY</code> (o{" "}
+                  <code>NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY</code>) con una Public Key
+                  que empiece por <code>APP_USR-</code> o <code>TEST-</code>.
                 </p>
               </div>
             ) : (
               <div className="border border-[var(--color-stone-100)]">
                 <Payment
-                  initialization={{ amount: total }}
+                  initialization={{ amount: totalVal }}
                   customization={{
                     paymentMethods: {
                       creditCard: "all",
@@ -227,11 +261,19 @@ export default function CheckoutPage() {
                 <>
                   <div className="flex justify-between text-xs font-sans text-[var(--color-stone-600)]">
                     <span>Subtotal</span>
-                    <span>{new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0 }).format(subtotal)}</span>
+                    <span>{new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0 }).format(subtotalVal)}</span>
                   </div>
+                  {discountVal > 0 && (
+                    <div className="flex justify-between text-xs font-sans text-emerald-600">
+                      <span>
+                        Descuento ({discountLabel}{couponScope === "eligible" ? " en piezas sin descuento" : ""})
+                      </span>
+                      <span>- {new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0 }).format(discountVal)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-xs font-sans text-[var(--color-stone-600)]">
                     <span>Envío</span>
-                    <span>{shipping === 0 ? "Gratis" : `$${shipping} MXN`}</span>
+                    <span>{shippingVal === 0 ? "Gratis" : `$${shippingVal} MXN`}</span>
                   </div>
                 </>
               ) : (

@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     siteName: "Carmeli",
     locale: "es_MX",
     type: "website",
-    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "Carmeli — Moda Femenina" }],
+    images: [{ url: "/bannercarmeli.png", width: 2752, height: 1536, alt: "Carmeli — Moda Femenina" }],
   },
   twitter: { card: "summary_large_image", title: "Carmeli — Moda Femenina", description: "Boutique de moda femenina · Envíos a todo México." },
   alternates: { canonical: "https://carmeli.mx" },

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import type { BlogArticle } from "@/lib/blog";
 
@@ -31,14 +32,16 @@ export default function BlogCard({ article }: { article: BlogArticle }) {
         }}
       >
         {/* Image */}
-        <div style={{ height: "220px", overflow: "hidden", background: "#EDE8E2" }}>
-          <img
+        <div style={{ height: "220px", overflow: "hidden", background: "#EDE8E2", position: "relative" }}>
+          <Image
             src={article.coverImage}
             alt={article.title}
+            fill
+            sizes="(max-width: 768px) 100vw, 33vw"
             onMouseEnter={() => setImgHovered(true)}
             onMouseLeave={() => setImgHovered(false)}
             style={{
-              width: "100%", height: "100%", objectFit: "cover", display: "block",
+              objectFit: "cover", display: "block",
               transition: "transform 0.5s",
               transform: imgHovered ? "scale(1.04)" : "scale(1)",
             }}

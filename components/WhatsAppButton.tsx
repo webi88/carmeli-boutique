@@ -1,8 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useCartStore } from "@/store/cartStore";
+
+const PHONE = "525521068191";
+const DEFAULT_MESSAGE = "Hola, me gustaría recibir información sobre Carmeli.";
+
+/** Suscripción vacía: `useSyncExternalStore` solo lee el snapshot del cliente. */
+const emptySubscribe = () => () => {};
+
+/** Mensaje contextual: en /product/* incluye el nombre y la URL del producto. */
+function buildMessage(isProduct: boolean): string {
+  if (!isProduct || typeof window === "undefined") return DEFAULT_MESSAGE;
+
+  // Read from any element with the attribute (not necessarily body)
+  const nameEl = document.querySelector("[data-product-name]") as HTMLElement | null;
+  const name = nameEl?.dataset?.productName;
+  const productUrl = window.location.href;
+
+  return name
+    ? `Hola! Me interesa este producto de Carmeli: *${name}* 👉 ${productUrl} ¿Pueden ayudarme?`
+    : `Hola! Me interesa este producto de Carmeli: ${productUrl} ¿Pueden ayudarme?`;
+}
 
 /**
  * Floating WhatsApp button — fixed bottom-right.
@@ -10,32 +30,20 @@ import { useCartStore } from "@/store/cartStore";
  */
 export default function WhatsAppButton() {
   const pathname = usePathname();
-  const isProduct = pathname?.startsWith("/product/");
+  const isProduct = Boolean(pathname?.startsWith("/product/"));
   const { isOpen: cartIsOpen } = useCartStore();
-  const phone = "525521068191";
-  const defaultMessage = "Hola, me gustaría recibir información sobre Carmeli.";
-  const [message, setMessage] = useState(defaultMessage);
 
-  useEffect(() => {
-    if (isProduct) {
-      // Read from any element with the attribute (not necessarily body)
-      const nameEl = document.querySelector("[data-product-name]") as HTMLElement | null;
-      const name = nameEl?.dataset?.productName;
-      const productUrl = window.location.href;
-      if (name) {
-        setMessage(`Hola! Me interesa este producto de Carmeli: *${name}* 👉 ${productUrl} ¿Pueden ayudarme?`);
-      } else {
-        setMessage(`Hola! Me interesa este producto de Carmeli: ${productUrl} ¿Pueden ayudarme?`);
-      }
-    } else {
-      setMessage(defaultMessage);
-    }
-  }, [isProduct, pathname]);
+  // Snapshot de cliente / servidor: mismo patrón seguro para SSR.
+  const message = useSyncExternalStore(
+    emptySubscribe,
+    () => buildMessage(isProduct),
+    () => DEFAULT_MESSAGE,
+  );
 
   // Hide when cart/checkout drawer is open
   if (cartIsOpen) return null;
 
-  const href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  const href = `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`;
 
   return (
     <a

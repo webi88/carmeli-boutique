@@ -88,13 +88,13 @@ export default function Footer() {
         <div className="space-y-2">
           <h4 className="text-[var(--color-cream)] text-[11px] tracking-[0.25em] uppercase font-sans mb-4">Colecciones</h4>
           {[
-            { label: "Primavera-Verano", slug: "primavera-verano" },
-            { label: "Otoño-Invierno",  slug: "otono-invierno"  },
-            { label: "Esenciales",      slug: "esenciales"       },
-            { label: "Outlet",          slug: "outlet"           },
-            { label: "Recomendados",    slug: "recomendados"     },
-          ].map(({ label, slug }) => (
-            <Link key={slug} href={`/colecciones/${slug}`}
+            { label: "Primavera-Verano", collection: "Primavera / Verano" },
+            { label: "Otoño-Invierno",  collection: "Otoño / Invierno"  },
+            { label: "Esenciales",      collection: "Esenciales"        },
+            { label: "Outlet",          collection: "Outlet"            },
+            { label: "Recomendados",    collection: "Recomendados"      },
+          ].map(({ label, collection }) => (
+            <Link key={collection} href={`/tienda?coleccion=${encodeURIComponent(collection)}`}
               className="block text-sm hover:text-[var(--color-gold)] transition-colors duration-300">
               {label}
             </Link>

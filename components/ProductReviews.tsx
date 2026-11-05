@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Star, ShieldCheck } from "lucide-react";
+import { X, ShieldCheck } from "lucide-react";
 
 interface Review {
   name:     string;

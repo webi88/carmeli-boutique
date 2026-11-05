@@ -271,7 +271,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             handleBuyNow={handleBuyNow}
             onVariantSelect={(id) => router.push(`/product/${id}`)}
           />
-          <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
+          <AccordionBlock AccordionItem={AccordionItem} description={product.description} />
           <ProductReviews productId={product.id} productName={product.name} />
           <CrossSellSection crossSell={crossSell} />
         </div>
@@ -356,7 +356,7 @@ export default function ProductGalleryClient({ product, allProducts = [] }: Prod
             </div>
           </div>
 
-          <AccordionBlock openAccordion={openAccordion} toggleAccordion={toggleAccordion} AccordionItem={AccordionItem} description={product.description} />
+          <AccordionBlock AccordionItem={AccordionItem} description={product.description} />
 
           {/* Reviews section */}
           <ProductReviews productId={product.id} productName={product.name} />
@@ -602,10 +602,8 @@ function ProductFormSection({
 }
 
 function AccordionBlock({
-  openAccordion, toggleAccordion, AccordionItem, description,
+  AccordionItem, description,
 }: {
-  openAccordion: string | null;
-  toggleAccordion: (id: "desc" | "ship" | "care") => void;
   AccordionItem: React.ComponentType<{ id: "desc" | "ship" | "care"; label: string; children: React.ReactNode }>;
   description?: string;
 }) {

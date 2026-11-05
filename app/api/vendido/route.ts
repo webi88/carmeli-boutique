@@ -1,78 +1,90 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  POST /api/vendido
-//  Special internal endpoint for physical store sales.
-//  No payment or shipping needed — just deducts stock and logs the sale.
+//  POST /api/vendido  —  ⚠️ DEPRECADO
 //
-//  Body: { items: CartItem[], sellerNote?: string }
-//  Returns: { ok: true, orderId: string }
+//  Se conserva por compatibilidad con el flujo anterior de venta física.
+//  La ruta oficial pasa a ser la página admin autenticada (Frontend Carmeli),
+//  que reutiliza `registerPhysicalSale` de `lib/physicalSale.ts`.
+//
+//  Requiere `x-internal-secret` = INTERNAL_API_SECRET.
+//
+//  Body: { items: Array<{ productId | id | product.id, size, quantity }>, sellerNote? }
+//  Returns: { ok: true, orderId, total, saleLogged } o { ok: false, code, error }
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import type { CartItem } from "@/lib/types";
-import { deductStock, logSale } from "@/lib/googleSheets";
+import { timingSafeEqual } from "node:crypto";
+import {
+  registerPhysicalSale,
+  type RegisterPhysicalSaleInput,
+} from "@/lib/physicalSale";
+
+function secretsMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+/** Añade la cabecera de deprecación a todas las respuestas de la ruta. */
+function deprecatedJson(body: unknown, status = 200): NextResponse {
+  const res = NextResponse.json(body, { status });
+  res.headers.set("Deprecation", "true");
+  return res;
+}
 
 export async function POST(req: NextRequest) {
-  // ── Check env vars first ─────────────────────────────────────────────────
-  if (!process.env.APPS_SCRIPT_URL) {
-    return NextResponse.json(
-      { error: "⚠️ APPS_SCRIPT_URL no está configurada en Vercel. Ve a Settings → Environment Variables y agégala." },
-      { status: 503 }
+  // ── Auth interna ─────────────────────────────────────────────────────────
+  const expectedSecret = process.env.INTERNAL_API_SECRET?.trim();
+  if (!expectedSecret) {
+    return deprecatedJson(
+      { error: "INTERNAL_API_SECRET no está configurada." },
+      503,
     );
   }
 
+  const providedSecret = req.headers.get("x-internal-secret") ?? "";
+  if (!providedSecret || !secretsMatch(providedSecret, expectedSecret)) {
+    return deprecatedJson({ error: "Unauthorized" }, 401);
+  }
+
+  if (!process.env.APPS_SCRIPT_URL?.trim()) {
+    return deprecatedJson(
+      {
+        error:
+          "⚠️ APPS_SCRIPT_URL no está configurada en Vercel. Ve a Settings → Environment Variables y agrégala.",
+      },
+      503,
+    );
+  }
+
+  let body: RegisterPhysicalSaleInput;
   try {
-    const body = await req.json() as {
-      items: CartItem[];
-      sellerNote?: string;
-    };
+    body = (await req.json()) as RegisterPhysicalSaleInput;
+  } catch {
+    return deprecatedJson({ error: "JSON inválido." }, 400);
+  }
 
-    const { items, sellerNote } = body;
+  try {
+    const result = await registerPhysicalSale(body);
 
-    if (!items || items.length === 0) {
-      return NextResponse.json({ error: "No hay productos en el carrito." }, { status: 400 });
+    if (!result.ok) {
+      return deprecatedJson(
+        { ok: false, code: result.code, error: result.error },
+        result.status,
+      );
     }
 
-    const orderId  = `TIENDA-${Date.now()}`;
-    const total    = items.reduce((acc, i) => acc + i.product.price * i.quantity, 0);
-
-    // 1. Deduct stock from Google Sheets
-    try {
-      await deductStock(items);
-    } catch (stockErr) {
-      console.error("[vendido] Stock deduction failed:", stockErr);
-      return NextResponse.json({ error: "Error al descontar inventario. Verifica APPS_SCRIPT_URL." }, { status: 500 });
-    }
-
-    // 2. Log the sale to the "Ventas" sheet
-    try {
-      await logSale({
-        orderId,
-        date:          new Date().toISOString(),
-        customerName:  "Venta Física",
-        customerEmail: "-",
-        customerPhone: "-",
-        address:       sellerNote ?? "Venta en tienda física",
-        items:         items.map((ci) => ({
-          name:  ci.product.name,
-          sku:   ci.product.id,
-          size:  ci.size,
-          qty:   ci.quantity,
-          price: ci.product.price,
-        })),
-        total,
-        paymentMethod: "VENDIDO",
-        status:        "sold_physical",
-        vipCode:       "VENDIDO",
-      });
-    } catch (logErr) {
-      console.error("[vendido] Sale log failed:", logErr);
-      // Non-fatal — stock was already deducted
-    }
-
-    return NextResponse.json({ ok: true, orderId, total });
+    return deprecatedJson({
+      ok: true,
+      orderId: result.orderId,
+      total: result.total,
+      stockDeducted: true,
+      saleLogged: result.saleLogged,
+      ...(result.warning ? { warning: result.warning } : {}),
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Error interno";
     console.error("[vendido]", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return deprecatedJson({ error: message }, 500);
   }
 }

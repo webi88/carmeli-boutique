@@ -39,7 +39,7 @@ export default function TerminosPage() {
 
           <section>
             <h2 className="font-serif text-xl text-[var(--color-charcoal)] mb-3">5. Servicio de Probador a Domicilio</h2>
-            <p>El servicio "Probador a Domicilio" requiere un depósito de $300 MXN al momento de la reserva. Este depósito se aplicará o reembolsará conforme a las políticas vigentes comunicadas al momento de la compra.</p>
+            <p>El servicio &ldquo;Probador a Domicilio&rdquo; requiere un depósito de $300 MXN al momento de la reserva. Este depósito se aplicará o reembolsará conforme a las políticas vigentes comunicadas al momento de la compra.</p>
           </section>
 
           <section>

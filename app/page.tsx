@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import HeroSection from "@/components/HeroSection";
+import PromoBanner from "@/components/PromoBanner";
 import { getGroupedProducts } from "@/lib/googleSheets";
+import { getActivePromo } from "@/lib/promotions";
 import type { Product } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -22,11 +23,10 @@ async function getProductsWithFallback(): Promise<Product[]> {
 }
 
 // Reusable Carousel Component
-function ProductCarousel({ title, products, seeAllHref, categorySlug }: {
+function ProductCarousel({ title, products, seeAllHref }: {
   title: string;
   products: Product[];
   seeAllHref?: string;
-  categorySlug?: string;
 }) {
   if (!products.length) return null;
   return (
@@ -60,18 +60,18 @@ function ProductCarousel({ title, products, seeAllHref, categorySlug }: {
 
 export default async function HomePage() {
   const products = await getProductsWithFallback();
+  const promo = getActivePromo();
 
   // Carruseles por categoría
   const blusas     = products.filter(p => p.category === "Blusas");
   const sweaters   = products.filter(p => p.category === "Sweaters");
-  const sacos      = products.filter(p => p.category === "Sacos");
   const pantalones = products.filter(p => p.category === "Pantalones");
   const finalDeTemporada = products.filter(p =>
     (p.collection || "").includes("Primavera") || (p.collection || "").includes("Verano")
   );
 
   return (
-    <main className="bg-white">
+    <div className="bg-white">
       {/* SECTION 1: HERO */}
       <HeroSection />
 
@@ -95,6 +95,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* PROMO DE TEMPORADA — solo se renderiza dentro de su ventana */}
+      {promo && <PromoBanner promo={promo} />}
+
       {/* SECTION 3: LO NUEVO */}
       {products.length > 0 && (
         <ProductCarousel
@@ -104,49 +107,11 @@ export default async function HomePage() {
         />
       )}
 
-      {/* BANNER DÍA DE LAS MADRES — 10 de mayo */}
-      <section className="relative w-full aspect-[4/5] md:aspect-[21/9] bg-[var(--color-cream-dark)] overflow-hidden flex items-center justify-center my-6">
-        {/* Background image */}
-        <div className="absolute inset-0">
-          <Image
-            src="/bannercarmeli.png"
-            alt="Día de las Madres — Carmeli"
-            fill
-            className="object-cover object-center"
-            sizes="100vw"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent" />
-        </div>
-        <div className="relative z-20 text-left px-8 md:px-16 lg:px-24 max-w-2xl">
-          <p className="font-sans text-[9px] tracking-[0.5em] uppercase text-[var(--color-gold)] mb-4">
-            10 de mayo · Día de las Madres
-          </p>
-          <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-white leading-tight mb-4">
-            ¡Mamá se verá<br /><em>espectacular!</em>
-          </h2>
-          <p className="font-sans text-sm text-white/80 mb-3 leading-relaxed">
-            Usa el cupón <strong className="text-[var(--color-gold)] tracking-widest">MAMA15</strong> y llévate el <strong className="text-white">15% OFF</strong> en toda la tienda.
-          </p>
-          <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/10 backdrop-blur-sm border border-white/30 rounded-lg mb-8">
-            <span className="font-sans text-[11px] tracking-[0.15em] uppercase text-white/60">Código:</span>
-            <span className="font-sans text-base font-bold tracking-[0.3em] text-[var(--color-gold)]">MAMA15</span>
-          </div>
-          <div>
-            <Link
-              href="/tienda"
-              className="inline-block px-10 py-4 rounded-md bg-white text-black font-sans text-[10px] tracking-[0.25em] uppercase hover:bg-[var(--color-gold)] hover:text-white transition-colors duration-300"
-            >
-              Regalar ahora →
-            </Link>
-          </div>
-        </div>
-      </section>
-
       {/* SECTION 5: LO MÁS PEDIDO */}
       {products.length > 0 && (
         <ProductCarousel
           title="Lo más pedido"
-          products={[...products].sort(() => 0.5 - Math.random()).slice(0, 8)}
+          products={products.slice(0, 8)}
           seeAllHref="/tienda"
         />
       )}
@@ -171,6 +136,6 @@ export default async function HomePage() {
       {finalDeTemporada.length > 0 && (
         <ProductCarousel title="De Temporada" products={finalDeTemporada} seeAllHref="/tienda?coleccion=Primavera-25" />
       )}
-    </main>
+    </div>
   );
 }

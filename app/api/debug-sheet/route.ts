@@ -1,15 +1,51 @@
-import { NextResponse } from "next/server";
+// ─────────────────────────────────────────────────────────────────────────────
+//  GET /api/debug-sheet
+//  Diagnóstico de catálogo: primeros 10 productos o búsqueda por ?sku=XXX.
+//
+//  En producción requiere DEBUG_SHEET_SECRET (header x-debug-secret o
+//  ?secret=). Sin secreto configurado responde 404 para no exponer inventario.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { getProducts } from "@/lib/googleSheets";
 
-// GET /api/debug-sheet
-// Returns the first 10 products + any products matching ?sku=XXX
-// REMOVE this endpoint after debugging.
-export async function GET(req: Request) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const skuQuery = (searchParams.get("sku") ?? "").toLowerCase();
+function secretsMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
-    const products = await getProducts();
+function authorize(req: NextRequest): NextResponse | null {
+  const isProduction = process.env.NODE_ENV === "production";
+  const expected = process.env.DEBUG_SHEET_SECRET?.trim();
+  const provided =
+    req.headers.get("x-debug-secret") ??
+    req.nextUrl.searchParams.get("secret") ??
+    "";
+
+  // En desarrollo se permite sin secreto (si no hay uno configurado) para
+  // agilizar el trabajo local. En producción NUNCA queda abierto.
+  if (!expected && !isProduction) return null;
+
+  if (!expected || !provided || !secretsMatch(provided, expected)) {
+    return isProduction
+      ? new NextResponse(null, { status: 404 })
+      : NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  return null;
+}
+
+export async function GET(req: NextRequest) {
+  const unauthorized = authorize(req);
+  if (unauthorized) return unauthorized;
+
+  try {
+    const skuQuery = (req.nextUrl.searchParams.get("sku") ?? "").toLowerCase();
+
+    const products = await getProducts({ fresh: true });
 
     const matched = skuQuery
       ? products.filter(

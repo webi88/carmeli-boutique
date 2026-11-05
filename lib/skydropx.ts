@@ -109,6 +109,41 @@ interface SkydropxShipmentResult {
   pickupError:    string | null;  // Error if pickup scheduling failed
 }
 
+interface SkydropxIncludedItem {
+  type?: string;
+  attributes?: {
+    tracking_number?: string | null;
+    label_url?: string | null;
+  };
+}
+
+interface SkydropxShipmentResponse {
+  data?: {
+    id?: string;
+    attributes?: {
+      master_tracking_number?: string | null;
+      tracking_number?: string | null;
+      label_url?: string | null;
+    };
+  };
+  included?: SkydropxIncludedItem[];
+  tracking_number?: string | null;
+  label_url?: string | null;
+  id?: string;
+}
+
+interface SkydropxPickupResponse {
+  data?: {
+    id?: string;
+    attributes?: {
+      status?: string;
+      error_reason?: string;
+      request_number?: string;
+      confirmation_number?: string;
+    };
+  };
+}
+
 /**
  * Creates a Skydropx shipment:
  * 1. Gets OAuth token
@@ -301,25 +336,25 @@ export async function createSkydropxShipment(
   //   • tracking  → data.attributes.master_tracking_number  (NOT tracking_number)
   //   • label_url → included[type=package].attributes.label_url  (NOT data.attributes)
   //   • id        → data.id  (UUID string) ✅
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function extract(d: any) {
+  function extract(d: unknown) {
+    const response = (d ?? {}) as SkydropxShipmentResponse;
+    const packageItem = response.included?.find((item) => item.type === "package");
+
     const trackingNumber: string | null =
-      d?.data?.attributes?.master_tracking_number          // ← real Pro API field
-      ?? d?.data?.attributes?.tracking_number              // fallback legacy
-      ?? (d?.included as any[])?.find((i: any) => i.type === "package")
-           ?.attributes?.tracking_number                   // fallback from included package
-      ?? d?.tracking_number
+      response.data?.attributes?.master_tracking_number          // ← real Pro API field
+      ?? response.data?.attributes?.tracking_number              // fallback legacy
+      ?? packageItem?.attributes?.tracking_number                // fallback from included package
+      ?? response.tracking_number
       ?? null;
 
     // label_url lives in the included "package" object, not in shipment attributes
-    const pkg = (d?.included as any[])?.find((i: any) => i.type === "package");
     const labelUrl: string | null =
-      pkg?.attributes?.label_url
-      ?? d?.data?.attributes?.label_url                    // fallback
-      ?? d?.label_url
+      packageItem?.attributes?.label_url
+      ?? response.data?.attributes?.label_url                    // fallback
+      ?? response.label_url
       ?? null;
 
-    const shipmentId: string | null = d?.data?.id ?? d?.id ?? null;
+    const shipmentId: string | null = response.data?.id ?? response.id ?? null;
     return { trackingNumber, labelUrl, shipmentId };
   }
 
@@ -518,8 +553,7 @@ async function schedulePickup(
 
   console.log("[Skydropx] Pickup scheduled successfully — full response:", JSON.stringify(raw));
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const p = raw as any;
+  const p = raw as SkydropxPickupResponse;
 
   // Some carriers accept the POST but return status: "failed" with error_reason.
   // Treat that as an error so the caller surfaces it instead of silently saving

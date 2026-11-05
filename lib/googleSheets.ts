@@ -1,11 +1,17 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  Carmeli — Google Sheets Reader (Public Sheet — no auth needed)
+//  Carmeli — Google Sheets Reader
 //
-//  Reads from the public Google Sheets JSON export endpoint.
-//  The sheet must be shared as "Anyone with the link can view".
+//  La hoja maestra es PRIVADA: contiene Ventas y Cupones, así que no debe
+//  compartirse como "Anyone with the link can view". Del lado público solo se
+//  publica la pestaña "Oficial" con «Publicar en la web» y el código la lee
+//  desde GOOGLE_SHEET_PUBLIC_CSV_URL.
 //
-//  For WRITING (stock deduction after payment), we use a Google Apps Script
-//  web app deployed from the same sheet (see APPS_SCRIPT_URL env var).
+//  Fallback local: si GOOGLE_SHEET_PUBLIC_CSV_URL no está definida, se usa el
+//  export CSV por GOOGLE_SHEET_ID (requiere que la hoja sea pública). No uses
+//  ese fallback en producción.
+//
+//  Para ESCRIBIR (stock/ventas) se usa un Google Apps Script desplegado sobre
+//  el archivo privado (ver APPS_SCRIPT_URL). No leas la pestaña Ventas.
 //
 //  Pestaña: "Oficial" — Columns A–T:
 //  A:NUM  B:SKU  C:NOMBRE  D:DESCRIPCIÓN  E:MARCA
@@ -14,11 +20,24 @@
 //  Q:DE FRENTE  R:CLOSE UP  S:DE LADO  T:DE ESPALDAS
 // ─────────────────────────────────────────────────────────────────────────────
 
-import type { CartItem, Product } from "./types";
+import type { Brand, CartItem, Product } from "./types";
 
-const SPREADSHEET_ID =
-  process.env.GOOGLE_SHEET_ID ?? "1KJaCG0tsZQQakf2h09cJiswZqjQQTdex8UwkygJliIQ";
 const SHEET_NAME = process.env.GOOGLE_SHEET_NAME ?? "Oficial";
+
+/**
+ * ID de la hoja compartida por Carmeli/Zoa.
+ * Es obligatorio: un fallback hardcodeado puede apuntar a una hoja vieja y
+ * descontar stock en el lugar equivocado. Falla con un mensaje accionable.
+ */
+export function getSpreadsheetId(): string {
+  const id = process.env.GOOGLE_SHEET_ID?.trim();
+  if (!id) {
+    throw new Error(
+      "GOOGLE_SHEET_ID no está configurada. Agrégala en Vercel → Settings → Environment Variables (o en .env.local para desarrollo).",
+    );
+  }
+  return id;
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -64,18 +83,49 @@ function parseCSV(text: string): string[][] {
 }
 
 /**
+ * URL CSV del catálogo.
+ *
+ * Producción: GOOGLE_SHEET_PUBLIC_CSV_URL debe apuntar a la pestaña «Oficial»
+ * publicada en la web (Archivo → Compartir → Publicar en la web). La hoja
+ * maestra permanece privada.
+ *
+ * Desarrollo/legacy: sin esa variable se usa el export por GOOGLE_SHEET_ID.
+ */
+function getSheetCsvUrl(): string {
+  const publicUrl = process.env.GOOGLE_SHEET_PUBLIC_CSV_URL?.trim();
+  if (publicUrl) {
+    try {
+      const parsed = new URL(publicUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        throw new Error("protocolo no permitido");
+      }
+    } catch {
+      throw new Error(
+        "GOOGLE_SHEET_PUBLIC_CSV_URL no es una URL http(s) válida.",
+      );
+    }
+    return publicUrl;
+  }
+
+  return `https://docs.google.com/spreadsheets/d/${getSpreadsheetId()}/export?format=csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+}
+
+/**
  * Fetches all rows from the "Oficial" sheet via CSV export.
  * CSV has NO column-type inference — every value is returned as a plain string.
  * This is more robust than the gviz/tq endpoint, which silently converts
  * mixed-type values (e.g. "106A" in a mostly-numeric column) to null.
  */
-async function fetchSheetRows(): Promise<string[][]> {
-  // CSV export — no auth required if sheet is public
-  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+async function fetchSheetRows(fresh = false): Promise<string[][]> {
+  const url = getSheetCsvUrl();
 
-  const res = await fetch(url, {
-    next: { revalidate: 60 }, // ISR: refetch every 60 s
-  });
+  // `fresh` se usa en el checkout: el stock debe leerse sin caché para no
+  // vender con datos de hasta 60 s de antigüedad.
+  const res = fresh
+    ? await fetch(url, { cache: "no-store" })
+    : await fetch(url, {
+        next: { revalidate: 60 }, // ISR: refetch every 60 s
+      });
 
   if (!res.ok) {
     throw new Error(`Google Sheets CSV fetch failed: ${res.status} ${res.statusText}`);
@@ -152,8 +202,10 @@ function rowToProduct(row: string[]): Product {
  * Products with zero stock in ALL sizes are included (shown as "Agotado").
  * Products without a name or category are excluded.
  */
-export async function getProducts(): Promise<Product[]> {
-  const rows = await fetchSheetRows();
+export async function getProducts(
+  options: { fresh?: boolean } = {},
+): Promise<Product[]> {
+  const rows = await fetchSheetRows(options.fresh === true);
 
   return rows
     .filter((row) => {
@@ -255,23 +307,70 @@ export async function getProductById(id: string): Promise<Product | null> {
 }
 
 
+// ── Write context (marca + pedido) ──────────────────────────────────────────
+
+/**
+ * Carmeli y Zoa comparten Apps Script y hoja. Cada escritura debe declarar
+ * la marca y el orderId para que el backend pueda:
+ *  - etiquetar la fila de «Ventas» con la marca correcta;
+ *  - deduplicar reintentos del webhook/pago por orderId.
+ */
+export interface SheetWriteContext {
+  orderId: string;
+  brand: Brand;
+}
+
+function getAppsScriptUrl(): string {
+  const url = process.env.APPS_SCRIPT_URL?.trim();
+  if (!url) {
+    throw new Error(
+      "APPS_SCRIPT_URL no está configurada. Agrégala en Vercel → Settings → Environment Variables.",
+    );
+  }
+  return url;
+}
+
+function parseJsonSafe(text: string): unknown {
+  if (!text.trim()) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function assertScriptOk(
+  data: unknown,
+  operation: "deductStock" | "logSale",
+  body: string,
+): void {
+  if (!data || typeof data !== "object") return;
+  const record = data as Record<string, unknown>;
+  if (record.ok === false || record.success === false) {
+    const detail =
+      typeof record.error === "string" ? record.error : body.slice(0, 500);
+    throw new Error(`[Carmeli] Apps Script ${operation} rejected: ${detail}`);
+  }
+}
+
 // ── Write (Stock Deduction) ──────────────────────────────────────────────────
 
 /**
  * Deducts stock via a Google Apps Script web app.
- * The Apps Script must be deployed from the same spreadsheet.
+ * Lanza si APPS_SCRIPT_URL falta, si la respuesta HTTP no es 2xx o si el
+ * script responde explícitamente `ok:false` / `success:false`.
  *
- * If APPS_SCRIPT_URL is not set, this is a no-op (for development).
- *
- * Expected payload to the Apps Script:
- *   POST { items: [{ id: "SKU", size: "M", quantity: 1 }] }
+ * Payload al Apps Script:
+ *   POST {
+ *     orderId, brand,
+ *     items: [{ id, size, quantity }]
+ *   }
  */
-export async function deductStock(items: CartItem[]): Promise<void> {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL;
-
-  if (!appsScriptUrl) {
-    throw new Error("APPS_SCRIPT_URL no está configurada. Agrega la variable en Vercel → Settings → Environment Variables.");
-  }
+export async function deductStock(
+  items: CartItem[],
+  context: SheetWriteContext,
+): Promise<void> {
+  const appsScriptUrl = getAppsScriptUrl();
 
   const payload = items.map((item) => ({
     id: item.product.id,
@@ -282,12 +381,20 @@ export async function deductStock(items: CartItem[]): Promise<void> {
   const res = await fetch(appsScriptUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items: payload }),
+    body: JSON.stringify({
+      orderId: context.orderId,
+      brand: context.brand,
+      items: payload,
+    }),
   });
 
+  const text = await res.text().catch(() => "");
   if (!res.ok) {
-    console.error("[Carmeli] Stock deduction failed:", res.status, await res.text());
+    throw new Error(
+      `[Carmeli] Stock deduction failed (${res.status}): ${text.slice(0, 500)}`,
+    );
   }
+  assertScriptOk(parseJsonSafe(text), "deductStock", text);
 }
 
 // ── Write (Sale Log) ─────────────────────────────────────────────────────────
@@ -301,30 +408,52 @@ export interface SaleRecord {
   address: string;
   items: { name: string; sku: string; size: string; qty: number; price: number }[];
   total: number;
+  subtotal?: number;
+  discount?: number;
+  shipping?: number;
   paymentMethod: string;
   status: string;
   vipCode?: string;
+  couponCode?: string;
+  /** Consentimiento LFPDPPP serializado (JSON) o "not_provided". */
+  consent?: string;
+  stockDeducted?: boolean;
+  brand?: Brand;
 }
 
 /**
  * Logs a sale to the "Ventas" sheet tab via Google Apps Script.
- * The Apps Script appends a new row with all order details.
- * Non-fatal: if APPS_SCRIPT_URL is not set, this is a no-op.
+ * Lanza si la escritura falla: un pedido cobrado no puede quedar sin registro
+ * silenciosamente. El payload incluye orderId y brand para deduplicación.
  */
-export async function logSale(sale: SaleRecord): Promise<void> {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL;
-  if (!appsScriptUrl) {
-    console.warn("[Carmeli] APPS_SCRIPT_URL not set — sale log skipped");
-    return;
-  }
+export async function logSale(
+  sale: SaleRecord,
+  context: SheetWriteContext,
+): Promise<void> {
+  const appsScriptUrl = getAppsScriptUrl();
+
+  const record: SaleRecord = {
+    ...sale,
+    orderId: context.orderId,
+    brand: context.brand,
+  };
 
   const res = await fetch(appsScriptUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "logSale", sale }),
+    body: JSON.stringify({
+      action: "logSale",
+      orderId: context.orderId,
+      brand: context.brand,
+      sale: record,
+    }),
   });
 
+  const text = await res.text().catch(() => "");
   if (!res.ok) {
-    console.error("[Carmeli] Sale log failed:", res.status, await res.text());
+    throw new Error(
+      `[Carmeli] Sale log failed (${res.status}): ${text.slice(0, 500)}`,
+    );
   }
+  assertScriptOk(parseJsonSafe(text), "logSale", text);
 }
