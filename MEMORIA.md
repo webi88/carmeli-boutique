@@ -6,7 +6,7 @@
 > **Working tree:** **SUCIO**. Hay promociones de temporada sin commitear y un port de backend en curso (pricing, cupones, idempotencia, hardening). **No se considera terminado ni verificado**; el estado puede cambiar mientras se lee este archivo. Usar `git status` como fuente inmediata.
 > **Fuente de verdad:** el código y `README.md` §Promociones; este archivo y `AGENTS.md` son continuidad, no especificación. Para la infraestructura compartida con Zoa, ver `../Zoa-boutique/MEMORIA.md`.
 
----
+--
 
 ## 1. Resumen ejecutivo
 
