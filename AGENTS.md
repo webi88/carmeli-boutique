@@ -1,6 +1,6 @@
 # AGENTS.md — Carmeli Boutique
 
-E-commerce Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4 + Zustand. Catálogo desde Google Sheets, pagos con Mercado Pago, envíos con Skydropx y correos con Resend. **Deploy: Vercel.** UI y comentarios en español (MX). `params`/`searchParams` son Promises (Next 16).
+E-commerce Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4 + Zustand. Catálogo desde Google Sheets, pagos con Mercado Pago, envíos con Skydropx y correos con Resend. **Deploy: Vercel.** UI y comentarios en español (MX). `params`/`searchParams` son Promises (Next 16)
 
 **Lee `MEMORIA.md` primero** — estado real, decisiones y pendientes. El working tree puede estar sucio: no asumas que lo que ves está commiteado. Para la infraestructura compartida con Zoa, lee `../Zoa-boutique/MEMORIA.md`.
 
