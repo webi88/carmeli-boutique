@@ -103,7 +103,7 @@ export default async function HomePage() {
         <ProductCarousel
           title="Lo nuevo"
           products={[...products].reverse().slice(0, 8)}
-          seeAllHref="/tienda"
+          seeAllHref="/tienda?orden=novedades"
         />
       )}
 

@@ -55,6 +55,7 @@ interface SidebarContentProps {
   activeCollection: string;
   activeSize: string;
   activeColor: string;
+  newestFirst: boolean;
   availableCategories: string[];
   availableCollections: string[];
   availableSizes: string[];
@@ -80,6 +81,7 @@ function SidebarContent({
   activeCollection,
   activeSize,
   activeColor,
+  newestFirst,
   availableCategories,
   availableCollections,
   availableSizes,
@@ -110,6 +112,19 @@ function SidebarContent({
             className="flex-1 text-xs font-sans text-[var(--color-charcoal)] bg-transparent focus:outline-none placeholder:text-[var(--color-stone-400)]"
           />
         </div>
+      </div>
+
+      {/* Orden */}
+      <div>
+        <p className="text-[10px] tracking-[0.3em] uppercase text-[var(--color-stone-400)] font-sans mb-3">Orden</p>
+        <button
+          onClick={() => { onFilter("orden", newestFirst ? "" : "novedades"); onClose?.(); }}
+          aria-pressed={newestFirst}
+          className={`cursor-pointer w-full text-left text-[14px] font-sans tracking-wide transition-colors flex items-center gap-2 ${newestFirst ? "text-[var(--color-charcoal)] font-medium" : "text-[var(--color-stone-400)] hover:text-[var(--color-charcoal)]"}`}
+        >
+          {newestFirst && <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0" />}
+          Novedades primero
+        </button>
       </div>
 
       {/* Categorías — 3 visible + "Ver más" */}
@@ -239,6 +254,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
   const searchQuery      = searchParams.get("q") ?? "";
   const activeSize       = searchParams.get("talla") ?? "";
   const activeColor      = searchParams.get("color") ?? "";
+  const newestFirst      = searchParams.get("orden") === "novedades";
 
   // ── Dynamic filter calculation: only show filters that have products ──
   const availableCategories = CATEGORIES.filter(cat =>
@@ -271,14 +287,19 @@ export default function TiendaClient({ products }: TiendaClientProps) {
     return catOk && colOk && sizeOk && colorOk && qOk;
   });
 
+  // Orden por recencia: el Sheet se captura en orden cronológico, así que las
+  // prendas más nuevas están al final. Se copia el arreglo para no mutarlo.
+  const ordered = newestFirst ? [...filtered].reverse() : filtered;
+
   const setFilter = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(key, value); else params.delete(key);
-    startTransition(() => router.push(`/tienda?${params.toString()}`));
+    const query = params.toString();
+    startTransition(() => router.push(query ? `/tienda?${query}` : "/tienda"));
   };
 
   const clearAll = () => { setInlineSearch(""); startTransition(() => router.push("/tienda")); };
-  const hasFilters = !!activeCategory || !!activeCollection || !!searchQuery || !!activeSize || !!activeColor || !!inlineSearch;
+  const hasFilters = !!activeCategory || !!activeCollection || !!searchQuery || !!activeSize || !!activeColor || !!inlineSearch || newestFirst;
 
   useEffect(() => {
     const onResize = () => { if (window.innerWidth >= 1024) setSidebarOpen(false); };
@@ -298,6 +319,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
     activeCollection,
     activeSize,
     activeColor,
+    newestFirst,
     availableCategories,
     availableCollections,
     availableSizes,
@@ -320,10 +342,10 @@ export default function TiendaClient({ products }: TiendaClientProps) {
         <div>
           <p className="text-[10px] tracking-[0.35em] uppercase text-[var(--color-stone-400)] font-sans mb-1">Carmeli</p>
           <h1 className="font-serif text-3xl md:text-4xl text-[var(--color-charcoal)]">
-            {activeCategory || "Todos los productos"}
+            {!activeCategory && newestFirst ? "Novedades" : activeCategory || "Todos los productos"}
           </h1>
           <p className="text-xs font-sans text-[var(--color-stone-400)] mt-1">
-            {filtered.length} {filtered.length === 1 ? "pieza" : "piezas"}
+            {ordered.length} {ordered.length === 1 ? "pieza" : "piezas"}
             {(searchQuery || inlineSearch) && ` para "${searchQuery || inlineSearch}"`}
           </p>
         </div>
@@ -344,6 +366,7 @@ export default function TiendaClient({ products }: TiendaClientProps) {
           {activeCollection && <button onClick={() => setFilter("coleccion", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">{activeCollection}<X size={10} /></button>}
           {activeSize && <button onClick={() => setFilter("talla", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">Talla {activeSize}<X size={10} /></button>}
           {activeColor && <button onClick={() => setFilter("color", "")} className="flex items-center gap-2 px-3 py-1.5 border border-[var(--color-stone-200)] text-[10px] font-sans tracking-[0.1em] uppercase text-[var(--color-stone-600)]"><span className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS.find(c => c.label === activeColor)?.hex ?? "#ccc" }} />{activeColor}<X size={10} /></button>}
+          {newestFirst && <button onClick={() => setFilter("orden", "")} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-charcoal)] text-[var(--color-cream)] text-[10px] font-sans tracking-[0.1em] uppercase">Novedades<X size={10} /></button>}
           {(searchQuery || inlineSearch) && <button onClick={clearAll} className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--color-stone-100)] text-[var(--color-charcoal)] text-[10px] font-sans tracking-[0.1em] uppercase">&ldquo;{searchQuery || inlineSearch}&rdquo;<X size={10} /></button>}
           <button onClick={clearAll} className="cursor-pointer px-3 py-1.5 text-[10px] font-sans text-[var(--color-stone-400)] underline underline-offset-2">Limpiar todo</button>
         </div>
@@ -352,12 +375,12 @@ export default function TiendaClient({ products }: TiendaClientProps) {
       <div className="max-w-7xl mx-auto px-5 lg:px-10 pb-20 flex gap-8 lg:gap-10">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block w-56 shrink-0 pt-8">
-          <div className="sticky top-24"><SidebarContent {...sidebarProps} /></div>
+          <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-6 pr-2"><SidebarContent {...sidebarProps} /></div>
         </aside>
 
         {/* Product Grid */}
         <div className="flex-1 pt-8">
-          {filtered.length === 0 ? (
+          {ordered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4 text-[var(--color-stone-400)]">
               <p className="font-serif text-2xl">Sin resultados</p>
               <p className="text-xs font-sans tracking-wide">Prueba con otro filtro</p>
@@ -366,8 +389,8 @@ export default function TiendaClient({ products }: TiendaClientProps) {
           ) : (
             <motion.div layout className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-10">
               <AnimatePresence mode="popLayout">
-                {filtered.map((product, idx) => (
-                  <motion.div key={`${product.id}-${idx}`} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                {ordered.map((product) => (
+                  <motion.div key={product.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
                     <ProductCard product={product} />
                   </motion.div>
                 ))}
