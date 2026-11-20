@@ -9,13 +9,24 @@
 //  inclusivos. `start`/`end` usan "MM-DD". Se admite start > end para
 //  campañas que cruzan el año (Navidad: 12-20 → 01-01).
 //
+//  Ventanas fijas vs. calculadas: si una campaña define `getWindow(year)`,
+//  esa ventana (calculada para el año en México) tiene prioridad y
+//  `start`/`end` quedan solo como referencia descriptiva. Black Friday usa
+//  ventana calculada de un día: el viernes posterior al 4.º jueves de
+//  noviembre (2026 → 11-27, 2027 → 11-26, 2028 → 11-24).
+//
 //  Preview local (solo NODE_ENV=development):
 //    PROMO_PREVIEW=madres          → muestra esa campaña aunque esté fuera de fecha
 //    PROMO_NOW=2026-12-25T18:00:00-06:00 → simula el reloj
 //  En producción ambas variables se ignoran.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type PromoSlug = "amor" | "madres" | "buenfin" | "navidad";
+export type PromoSlug =
+  | "amor"
+  | "madres"
+  | "buenfin"
+  | "blackfriday"
+  | "navidad";
 
 export interface Promo {
   slug: PromoSlug;
@@ -24,6 +35,11 @@ export interface Promo {
   start: string;
   /** Fecha de fin "MM-DD", inclusiva, en America/Mexico_City. */
   end: string;
+  /**
+   * Ventana calculada por año (en America/Mexico_City), "MM-DD" inclusivos.
+   * Si existe, tiene prioridad sobre `start`/`end`.
+   */
+  getWindow?: (year: number) => { start: string; end: string };
   code: string;
   /** Porcentaje de descuento (15 = 15% OFF). */
   discount: number;
@@ -56,6 +72,17 @@ const TERMS =
 // Punto focal provisional para los placeholders 4:3. Cuando la clienta
 // entregue arte final 21:9 (desktop) / 4:5 (móvil), ajusta estos valores.
 const IMAGE_POSITION = "60% 50%";
+
+/**
+ * Black Friday: viernes posterior al 4.º jueves de noviembre, como "MM-DD".
+ * Cálculo en UTC para no depender de la zona horaria del servidor.
+ */
+export function blackFridayMonthDay(year: number): string {
+  const novFirstWeekday = new Date(Date.UTC(year, 10, 1)).getUTCDay();
+  const firstThursday = 1 + ((4 - novFirstWeekday + 7) % 7);
+  const day = firstThursday + 21 + 1;
+  return `11-${String(day).padStart(2, "0")}`;
+}
 
 // `public/promos/*.webp` contiene placeholders 1920×1080 (16:9, ~123 KB)
 // generados a partir de `public/bannercarmeli.png`. Sustituir cada archivo por
@@ -125,6 +152,32 @@ export const PROMOTIONS: readonly Promo[] = [
     },
   },
   {
+    slug: "blackfriday",
+    enabled: true,
+    // Descriptivo (2026); la ventana real la calcula `getWindow` cada año.
+    start: "11-27",
+    end: "11-27",
+    getWindow: (year) => {
+      const day = blackFridayMonthDay(year);
+      return { start: day, end: day };
+    },
+    code: "BLACKFRIDAY15",
+    discount: 15,
+    excludeDiscounted: true,
+    overline: "Solo por hoy · Black Friday",
+    title: "Black Friday en Carmeli",
+    description:
+      "Solo hoy: 15% OFF en toda la tienda con el código BLACKFRIDAY15.",
+    terms: TERMS,
+    cta: { label: "Ver la colección →", href: "/tienda" },
+    image: {
+      src: "/promos/blackfriday.webp",
+      alt: "",
+      positionMobile: IMAGE_POSITION,
+      positionDesktop: IMAGE_POSITION,
+    },
+  },
+  {
     slug: "navidad",
     enabled: true,
     start: "12-20",
@@ -152,18 +205,21 @@ function isDevelopment(): boolean {
   return process.env.NODE_ENV === "development";
 }
 
-const MEXICO_MONTH_DAY = new Intl.DateTimeFormat("en-CA", {
+const MEXICO_DATE = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIME_ZONE,
+  year: "numeric",
   month: "2-digit",
   day: "2-digit",
 });
 
-/** Devuelve "MM-DD" en America/Mexico_City para la fecha dada. */
-function monthDayInMexico(date: Date): string {
-  const parts = MEXICO_MONTH_DAY.formatToParts(date);
+/** Devuelve año y "MM-DD" en America/Mexico_City para la fecha dada. */
+function dateInMexico(date: Date): { year: number; monthDay: string } | null {
+  const parts = MEXICO_DATE.formatToParts(date);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
   const month = parts.find((part) => part.type === "month")?.value;
   const day = parts.find((part) => part.type === "day")?.value;
-  return month && day ? `${month}-${day}` : "";
+  if (!Number.isInteger(year) || !month || !day) return null;
+  return { year, monthDay: `${month}-${day}` };
 }
 
 /**
@@ -194,15 +250,19 @@ export function getCarmeliNow(now?: Date): Date {
 export function isPromoActive(promo: Promo, now?: Date): boolean {
   if (!promo.enabled) return false;
 
-  const monthDay = monthDayInMexico(getCarmeliNow(now));
-  if (!monthDay) return false;
+  const today = dateInMexico(getCarmeliNow(now));
+  if (!today) return false;
+  const { monthDay } = today;
 
-  if (promo.start <= promo.end) {
-    return monthDay >= promo.start && monthDay <= promo.end;
+  // Ventana calculada (p. ej. Black Friday) tiene prioridad sobre la fija.
+  const { start, end } = promo.getWindow?.(today.year) ?? promo;
+
+  if (start <= end) {
+    return monthDay >= start && monthDay <= end;
   }
 
   // start > end: la ventana cruza el año (p. ej. 12-20 → 01-01).
-  return monthDay >= promo.start || monthDay <= promo.end;
+  return monthDay >= start || monthDay <= end;
 }
 
 /**

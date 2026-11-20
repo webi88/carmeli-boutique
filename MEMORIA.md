@@ -40,7 +40,7 @@
 | `components/` | Navbar, Footer, HeroSection, CartDrawer, TiendaClient, ProductCard, ProductGalleryClient, CTABanner, BlogCard, Marquee, WhatsAppButton, MercadoPago*, ProductSearch, ProductReviews, `PromoBanner`, `ui/PromoCode` |
 | `lib/` | `googleSheets.ts` (CMS y escrituras), `mercadopago.ts`, `skydropx.ts`, `blog.ts`, `types.ts`, `promotions.ts`, `pricing.ts`, `shipping.ts`, `mercadopagoPublicKey.ts`, `physicalSale.ts` (los últimos, commiteados en `fb9b3f4`, sin verificación funcional final) |
 | `store/` | `cartStore.ts` (carrito, cupón, VIP), `checkoutStore.ts` (quick buy/dirección) |
-| `public/` | `bannercarmeli.png`, `blog-*.png`, assets legacy de Next y `promos/{amor,madres,buenfin,navidad}.webp` (placeholders; arte final pendiente) |
+| `public/` | `bannercarmeli.png`, `blog-*.png`, assets legacy de Next y `promos/{amor,madres,buenfin,blackfriday,navidad}.webp` (placeholders; arte final pendiente) |
 
 ### Flujo de datos
 
@@ -96,6 +96,7 @@ Detalle operativo e imágenes: `README.md` §Promociones. Resumen:
 | Día del Amor y la Amistad | `amor` | 10–20 de febrero | `AMOR15` |
 | Día de las Madres | `madres` | 5–15 de mayo | `MAMA15` |
 | Buen Fin | `buenfin` | 13–17 de noviembre | `BUENFIN15` |
+| Black Friday | `blackfriday` | 1 día, calculado: viernes tras el 4.º jueves de noviembre (2026-11-27, 2027-11-26, 2028-11-24) | `BLACKFRIDAY15` |
 | Navidad y Año Nuevo | `navidad` | 20 de diciembre–1 de enero | `NAVIDAD15` |
 
 - Todas: **15% OFF**, no acumulables, no aplican a piezas con `discount` propio; ventanas inclusivas; `navidad` cruza el año.
@@ -114,6 +115,7 @@ Detalle operativo e imágenes: `README.md` §Promociones. Resumen:
 | **ADR-C05** | 2026-11-05 (**en curso**) | **Idempotencia de stock/webhook por `orderId` + marca.** Apps Script debe deduplicar; el webhook usa lock/estado persistido donde esté disponible. | Evita doble descuento por reintentos de MP o doble ejecución Brick/webhook. **No cerrado:** depende de cambios en Apps Script y de la verificación de concurrencia; no asumir que el script actual deduplica. |
 | **ADR-C06** | 2026-11-05 (**en curso**) | **Endpoints internos con secreto y “fail closed” en producción.** `INTERNAL_API_SECRET` para debug/vendido, `INTERNAL_WEBHOOK_SECRET` para el correo interno, `DEBUG_*` para diagnósticos y verificación de webhook MP. | Reduce exposición de inventario, ventas y correos. **No cerrado:** `fb9b3f4` añade auth, pero faltan envs en Vercel y pruebas 401/404. |
 | **ADR-C07** | 2026-11-09 (**implementado / verificación pendiente**) | **La recencia del catálogo es el orden de filas del Sheet `Oficial`.** El Sheet se captura en orden cronológico y los productos nuevos se agregan al final; "Novedades" invierte ese orden en el frontend. No se agrega columna de fecha ni se ordena por `NUM`, `id`, precio o nombre. | Evita migrar la hoja y mantiene una sola fuente de recencia. Contrato de URL: `/tienda?orden=novedades` (toggle "Novedades primero" en el sidebar; "Ver todo" de "Lo nuevo" enlaza ahí); sin el parámetro se conserva el orden del Sheet. Alcance **solo frontend**: sin cambios de Sheet/Apps Script/API/tipos/checkout. **Limitación aceptada:** la agrupación por nombre mantiene el grupo en la posición de su primera aparición, así que una nueva variante de color de un producto existente no reordena el grupo; es el mismo comportamiento actual del carrusel "Lo nuevo". **Estado:** implementado y commiteado junto con esta actualización documental; verificación funcional con datos reales pendiente. |
+| **ADR-C08** | 2026-11-20 (**implementado y commiteado / verificación pendiente**) | **Campaña Black Friday de un solo día con ventana calculada.** `blackfriday` / `BLACKFRIDAY15`, 15%, `excludeDiscounted`, `couponScope` "eligible". `Promo.getWindow(year)` tiene prioridad sobre `start`/`end`; `blackFridayMonthDay(year)` calcula en UTC el viernes posterior al 4.º jueves de noviembre. | Hardcodear "11-27" fallaría en 2027. Las 4 campañas fijas no cambian. **Pendiente:** arte final de la clienta (`public/promos/blackfriday.webp` es copia de `buenfin.webp`). |
 
 ## 7. Pendientes priorizados
 

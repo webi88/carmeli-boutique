@@ -30,7 +30,7 @@ E-commerce Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4 + Zusta
 
 ### Solo development
 
-- `PROMO_PREVIEW=<amor|madres|buenfin|navidad>` — fuerza una campaña fuera de fecha.
+- `PROMO_PREVIEW=<amor|madres|buenfin|blackfriday|navidad>` — fuerza una campaña fuera de fecha.
 - `PROMO_NOW=<ISO 8601>` — simula el reloj de `America/Mexico_City`.
 
 En production ambas se ignoran. Reinicia `npm run dev` tras cambiarlas.
@@ -59,7 +59,7 @@ Sin estas variables, el working tree puede fallar cerrado (404/401/503) en produ
 ## Promociones y cupones
 
 - Fuente única: `lib/promotions.ts` (**server-only**; no importar desde `"use client"`).
-- 4 campañas (`amor`, `madres`, `buenfin`, `navidad`), 15% OFF, ventanas inclusivas en `America/Mexico_City`; `navidad` cruza el año. No acumulables; excluyen piezas con `discount` propio.
+- 5 campañas (`amor`, `madres`, `buenfin`, `blackfriday`, `navidad`), 15% OFF, ventanas inclusivas en `America/Mexico_City`; `navidad` cruza el año. `blackfriday` (`BLACKFRIDAY15`) dura 1 día con ventana **calculada** por año vía `getWindow` (viernes tras el 4.º jueves de noviembre); no la hardcodees en "MM-DD". No acumulables; excluyen piezas con `discount` propio.
 - Home: `getActivePromo()` en `app/page.tsx`; `PromoBanner` solo se renderiza dentro de ventana.
 - `PROMO_PREVIEW`/`PROMO_NOW` solo en development.
 - Códigos de campaña se resuelven localmente en `validate-coupon`; **los cupones legacy siguen en Apps Script**.

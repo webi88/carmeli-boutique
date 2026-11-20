@@ -2,8 +2,9 @@
 // Body: { code: string }
 //
 // Contrato:
-// - Campañas (AMOR15, MAMA15, BUENFIN15, NAVIDAD15) se resuelven localmente con
-//   lib/promotions.ts y solo son válidas dentro de su ventana anual:
+// - Campañas (AMOR15, MAMA15, BUENFIN15, BLACKFRIDAY15, NAVIDAD15) se resuelven
+//   localmente con lib/promotions.ts y solo son válidas dentro de su ventana
+//   anual (BLACKFRIDAY15: solo el día de Black Friday, calculado por año):
 //     { ok: true, type: "porcentaje", discount: 15, code, scope: "eligible" }
 //   Fuera de ventana:
 //     { ok: false, error: "Este código solo está activo durante su campaña." }
